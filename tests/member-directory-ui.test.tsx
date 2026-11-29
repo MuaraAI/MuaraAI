@@ -87,4 +87,25 @@ describe("public member directory v3", () => {
     fireEvent.change(search, { target: { value: "tidak ada" } });
     expect(screen.getByText(/Tidak ada anggota/i)).toBeTruthy();
   });
+
+  it("orders cards by role and gives each role its own colour", () => {
+    const person = (id: string, name: string, over: Record<string, unknown> = {}) =>
+      ({ id, full_name: name, github_username: id, hierarchy: "member", roles: [], titles: [], division: "builder", divisions: ["builder"], head_of: [], tier: 0, streak: 0, ...over }) as unknown as Member;
+    const list = [
+      person("z", "Zara"),
+      person("c", "Cici", { division: "creative", divisions: ["creative"] }),
+      person("f", "Yuken", { titles: ["Founder"], roles: ["maintainer"], hierarchy: "maintainer" }),
+    ];
+    const { container } = render(<MembersDirectory initialMembers={list} />);
+    const cards = [...container.querySelectorAll("article")];
+    expect(cards.map((card) => card.getAttribute("data-role"))).toEqual(["founder", "builder", "creative"]);
+    expect(new Set(cards.map((card) => (card as HTMLElement).style.getPropertyValue("--px-line"))).size).toBe(3);
+  });
+
+  it("explains an empty tier ranking instead of showing nothing", () => {
+    render(<MembersDirectory initialMembers={[{ ...members[0], tier: 0 } as Member]} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Peringkat tier" }));
+    expect(screen.getByText("Belum ada anggota yang meraih tier")).toBeTruthy();
+    expect(screen.getByText(/Riak, Arus, Pasang, Samudra/)).toBeTruthy();
+  });
 });

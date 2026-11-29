@@ -11,6 +11,8 @@ import { filterMembers, RosterFilter } from "@/components/landing/syndicate-rost
 import { PixelTabs, TabSlide } from "@/components/ui/pixel-tabs";
 import TierBadge from "@/components/members/tier-badge";
 import { DIVISION_NAMES, divisionsOf, roleBadges } from "@/lib/structure";
+import { memberTone, sortByRole } from "@/lib/member-tone";
+import { TIER_NAMES } from "@/lib/contributions/tiers";
 
 interface MembersDirectoryProps {
   initialMembers: Member[];
@@ -41,7 +43,9 @@ export default function MembersDirectory({ initialMembers, positions }: MembersD
     [...new Set([...(member.tracks ?? []), member.track, member.secondary_track].filter((track): track is string => Boolean(track) && official.has(track as string)))];
 
   const filtered = useMemo(() => {
-    const list = filterMembers(initialMembers, filter);
+    // The tier ranking keeps its own order (tier, streak); everything else is grouped by role.
+    const filteredList = filterMembers(initialMembers, filter);
+    const list = filter === "top-tier" ? filteredList : sortByRole(filteredList);
     const query = search.trim().toLowerCase();
     if (!query) return list;
     return list.filter((member) =>
@@ -77,15 +81,24 @@ export default function MembersDirectory({ initialMembers, positions }: MembersD
       <TabSlide value={filter} order={FILTER_ORDER} idPrefix="member-filter">
       {filtered.length === 0 ? (
         <div className="border-2 border-dashed border-[#CFE2EE] bg-surface-alt p-12 text-center">
-          <h2 className="font-display text-lg font-semibold text-foreground">Tidak ada anggota yang cocok</h2>
-          <p className="mx-auto mt-2 max-w-md text-sm text-secondary">Coba ubah kata kunci atau pilih filter lain.</p>
+          <h2 className="font-display text-lg font-semibold text-foreground">{filter === "top-tier" && !search ? "Belum ada anggota yang meraih tier" : "Tidak ada anggota yang cocok"}</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm text-secondary">
+            {filter === "top-tier" && !search
+              ? `Tier dihitung tiap bulan setelah bulan berakhir, dimulai dari anggota yang memenuhi target: ${Object.values(TIER_NAMES).join(", ")}.`
+              : "Coba ubah kata kunci atau pilih filter lain."}
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((member, index) => {
+            const tone = memberTone(member);
             return (
               <FadeIn key={member.id} delay={index * 0.04}>
-                <article className="px-card px-card-hover flex h-full flex-col justify-between bg-white p-5">
+                <article
+                  className="px-card px-card-hover flex h-full flex-col justify-between bg-white p-5"
+                  style={{ ["--px-line" as string]: tone.line, backgroundColor: tone.soft + "66" }}
+                  data-role={tone.key}
+                >
                   <div>
                     <div className="flex items-center gap-3">
                       <Image
@@ -102,7 +115,7 @@ export default function MembersDirectory({ initialMembers, positions }: MembersD
                       </div>
                     </div>
                     <div className="mt-5 flex flex-wrap gap-1.5">
-                      {roleBadges(member).map((badge) => <span key={badge} className="px-chip bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-muara-ocean">{badge}</span>)}
+                      {roleBadges(member).map((badge) => <span key={badge} className="px-chip px-2 py-0.5 font-mono text-[11px] font-semibold" style={{ color: tone.line, backgroundColor: tone.soft }}>{badge}</span>)}
                       {divisionsOf(member).map((division) => <span key={division} className="px-chip px-2 py-0.5 font-mono text-[11px] font-medium text-secondary">{DIVISION_NAMES[division]}</span>)}
                       {officialTracks(member).map((track) => <span key={track} className="px-chip px-2 py-0.5 font-mono text-[11px] font-medium text-foreground">{track}</span>)}
                     </div>
