@@ -57,7 +57,7 @@ export default async function DashboardProfilePage() {
     const month = monthStart(new Date());
     const { data: statsRow } = await (await createPrivilegedClient())
       .from("monthly_contributions")
-      .select("merged_prs, external_prs, commits, new_repos, new_works")
+      .select("merged_prs, commits, new_repos, new_works")
       .eq("member_id", member.id)
       .eq("month", month)
       .maybeSingle();
@@ -72,7 +72,6 @@ export default async function DashboardProfilePage() {
       stats: statsRow
         ? {
             mergedPrs: statsRow.merged_prs,
-            externalPrs: statsRow.external_prs,
             commits: statsRow.commits,
             newRepos: statsRow.new_repos,
             newWorks: statsRow.new_works,

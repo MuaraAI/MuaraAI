@@ -18,10 +18,10 @@ function progressText(row: ContributionRow, rules: ContributionRules): string {
   if (!stats) return "Belum ada data";
   if (row.division === "builder") {
     const t = rules.builder;
-    return `PR ${stats.mergedPrs}/${t.mergedPrs} · Eksternal ${stats.externalPrs}/${t.externalPrs} · Commit ${stats.commits}/${t.commits} · Repo baru ${stats.newRepos}/${t.newRepos}`;
+    return `PR ${stats.mergedPrs}/${t.mergedPrs} · Commit ${stats.commits}/${t.commits} · Repo baru ${stats.newRepos}/${t.newRepos}`;
   }
   const t = rules.creative;
-  return `PR ${stats.mergedPrs}/${t.mergedPrs} · Eksternal ${stats.externalPrs}/${t.externalPrs} · Karya baru ${stats.newWorks}/${t.newWorks}`;
+  return `PR ${stats.mergedPrs}/${t.mergedPrs} · Karya baru ${stats.newWorks}/${t.newWorks}`;
 }
 
 function evaluationText(row: ContributionRow): string {

@@ -67,7 +67,6 @@ export function buildSupabaseDeps(client: PrivilegedClient, github: GithubDeps):
           member_id: memberId,
           month,
           merged_prs: stats.mergedPrs,
-          external_prs: stats.externalPrs,
           commits: stats.commits,
           new_repos: stats.newRepos,
           new_works: stats.newWorks,

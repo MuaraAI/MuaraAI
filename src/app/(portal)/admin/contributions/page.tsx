@@ -27,7 +27,7 @@ export default async function AdminContributionsPage() {
       .eq("membership_status", "active")
       .eq("is_active", true)
       .order("full_name"),
-    admin.from("monthly_contributions").select("member_id, merged_prs, external_prs, commits, new_repos, new_works").eq("month", month),
+    admin.from("monthly_contributions").select("member_id, merged_prs, commits, new_repos, new_works").eq("month", month),
     admin.from("contribution_evaluations").select("member_id, month, met, action, enforced").order("month", { ascending: false }).limit(500),
     admin.from("community_settings").select("value").eq("key", "contribution_rules").maybeSingle(),
   ]);
@@ -52,7 +52,6 @@ export default async function AdminContributionsPage() {
       stats: stats
         ? {
             mergedPrs: stats.merged_prs,
-            externalPrs: stats.external_prs,
             commits: stats.commits,
             newRepos: stats.new_repos,
             newWorks: stats.new_works,

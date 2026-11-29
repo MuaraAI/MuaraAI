@@ -1,4 +1,4 @@
-import { nextMonth, type PullRequestFact } from "./rules";
+import { monthRange, type PullRequestFact } from "./rules";
 
 export interface GithubDeps {
   token: string | undefined;
@@ -50,12 +50,6 @@ async function rest(path: string, deps: GithubDeps): Promise<Response | null> {
   }
 }
 
-const lastDayOf = (month: string): string => {
-  const [year, monthNumber] = month.split("-").map(Number);
-  const day = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
-  return `${month.slice(0, 8)}${String(day).padStart(2, "0")}`;
-};
-
 const SEARCH_QUERY = `query($q: String!, $after: String) {
   search(query: $q, type: ISSUE, first: 50, after: $after) {
     pageInfo { hasNextPage endCursor }
@@ -66,7 +60,6 @@ const SEARCH_QUERY = `query($q: String!, $after: String) {
         repository { name }
         commits { totalCount }
         labels(first: 20) { nodes { name } }
-        reviews(states: APPROVED, first: 50) { nodes { state author { login } } }
       }
     }
   }
@@ -78,7 +71,6 @@ interface PrNode {
   repository?: { name?: string };
   commits?: { totalCount?: number };
   labels?: { nodes?: { name?: string }[] };
-  reviews?: { nodes?: { state?: string; author?: { login?: string } | null }[] };
 }
 
 function toFact(node: PrNode): PullRequestFact | null {
@@ -88,9 +80,6 @@ function toFact(node: PrNode): PullRequestFact | null {
     author: node.author?.login ?? "",
     mergedAt: node.mergedAt,
     commits: node.commits?.totalCount ?? 0,
-    approvedBy: (node.reviews?.nodes ?? [])
-      .filter((review) => review.state === "APPROVED" && review.author?.login)
-      .map((review) => review.author!.login as string),
     labels: (node.labels?.nodes ?? []).map((label) => label.name ?? "").filter(Boolean),
   };
 }
@@ -106,7 +95,10 @@ export async function fetchMergedPrs(
     return { prs: [], complete: false };
   }
 
-  const q = `org:${org} is:pr is:merged author:${login} merged:${month}..${lastDayOf(month)}`;
+  const { from, until } = monthRange(month);
+  // The search range is inclusive on both ends, so stop one second before the next month starts.
+  const last = new Date(Date.parse(until) - 1000).toISOString().replace(".000Z", "Z");
+  const q = `org:${org} is:pr is:merged author:${login} merged:${from}..${last}`;
   const prs: PullRequestFact[] = [];
   let after: string | null = null;
 
@@ -199,8 +191,7 @@ export async function fetchOrgReposCreatedInMonth(
 ): Promise<{ repos: { name: string; createdAt: string }[]; ok: boolean }> {
   if (!deps.token || !NAME_PATTERN.test(org) || !MONTH_PATTERN.test(month)) return { repos: [], ok: false };
 
-  const from = `${month}T00:00:00Z`;
-  const until = `${nextMonth(month)}T00:00:00Z`;
+  const { from, until } = monthRange(month);
   const repos: { name: string; createdAt: string }[] = [];
   let after: string | null = null;
 

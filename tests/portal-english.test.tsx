@@ -17,7 +17,7 @@ vi.mock("@/app/actions/learn", () => ({ recordMaterialRead: async () => undefine
 vi.mock("next/image", () => ({ default: (props: React.ComponentProps<"img">) => <img {...props} /> }));
 
 const rules = parseRules(undefined);
-const stats = { mergedPrs: 2, externalPrs: 0, commits: 3, newRepos: 1, newWorks: 0 };
+const stats = { mergedPrs: 2, commits: 3, newRepos: 1, newWorks: 0 };
 const INDONESIAN = /\b(bulan|Kontribusi|Hadir|Tercapai|Belum|Alasan|Anda|Keluar|Buka|Sudah)\b/;
 
 describe("English member portal pieces", () => {

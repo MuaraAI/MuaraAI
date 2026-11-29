@@ -391,11 +391,9 @@ function validateContributionRules(data: ContributionRules): string | null {
   if (typeof data.newWorkLabel !== "string" || !/^[A-Za-z0-9 _-]{1,50}$/.test(data.newWorkLabel.trim())) return "Label karya tidak valid.";
   const numbers = [
     data.builder?.mergedPrs,
-    data.builder?.externalPrs,
     data.builder?.commits,
     data.builder?.newRepos,
     data.creative?.mergedPrs,
-    data.creative?.externalPrs,
     data.creative?.newWorks,
   ];
   if (!numbers.every(isRuleCount)) return `Nilai target harus bilangan bulat 0–${RULE_LIMIT}.`;

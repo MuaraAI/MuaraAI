@@ -10,14 +10,12 @@ function countPairs(division: Division, stats: MonthlyStats, rules: Contribution
     const target = rules.builder;
     return [
       [stats.mergedPrs, target.mergedPrs],
-      [stats.externalPrs, target.externalPrs],
       [stats.commits, target.commits],
     ];
   }
   const target = rules.creative;
   return [
     [stats.mergedPrs, target.mergedPrs],
-    [stats.externalPrs, target.externalPrs],
   ];
 }
 

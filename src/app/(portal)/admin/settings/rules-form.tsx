@@ -55,7 +55,7 @@ export default function RulesForm({ initial }: { initial: ContributionRules }) {
       <div>
         <h2 className="font-display text-lg font-bold text-foreground">Aturan kontribusi bulanan</h2>
         <p className="mt-1 text-sm text-secondary">
-          Target dihitung dari PR yang sudah di-merge dan di-approve orang lain. Evaluasi berjalan untuk bulan yang sudah selesai.
+          Target dihitung dari semua PR yang sudah di-merge di repo org. Bulan berjalan dari tanggal 1 sampai akhir bulan (WIB). Evaluasi berjalan untuk bulan yang sudah selesai.
         </p>
       </div>
 
@@ -96,9 +96,8 @@ export default function RulesForm({ initial }: { initial: ContributionRules }) {
 
       <fieldset className="space-y-3">
         <legend className="text-sm font-semibold text-foreground">Builder</legend>
-        <div className="grid gap-4 sm:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-3">
           <NumberField id="builder-mergedPrs" label="Builder: PR ter-merge" value={rules.builder.mergedPrs} onChange={(value) => setBuilder("mergedPrs", value)} />
-          <NumberField id="builder-externalPrs" label="Builder: PR di repo orang lain" value={rules.builder.externalPrs} onChange={(value) => setBuilder("externalPrs", value)} />
           <NumberField id="builder-commits" label="Builder: commit" value={rules.builder.commits} onChange={(value) => setBuilder("commits", value)} />
           <NumberField id="builder-newRepos" label="Builder: repo baru" value={rules.builder.newRepos} onChange={(value) => setBuilder("newRepos", value)} />
         </div>
@@ -106,9 +105,8 @@ export default function RulesForm({ initial }: { initial: ContributionRules }) {
 
       <fieldset className="space-y-3">
         <legend className="text-sm font-semibold text-foreground">Creative</legend>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <NumberField id="creative-mergedPrs" label="Creative: PR ter-merge" value={rules.creative.mergedPrs} onChange={(value) => setCreative("mergedPrs", value)} />
-          <NumberField id="creative-externalPrs" label="Creative: PR di repo orang lain" value={rules.creative.externalPrs} onChange={(value) => setCreative("externalPrs", value)} />
           <NumberField id="creative-newWorks" label="Creative: karya baru" value={rules.creative.newWorks} onChange={(value) => setCreative("newWorks", value)} />
         </div>
       </fieldset>

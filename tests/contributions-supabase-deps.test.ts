@@ -96,7 +96,7 @@ describe("buildSupabaseDeps", () => {
     const { client, ops } = fakeClient();
     await buildSupabaseDeps(client, github).saveStats("m1", "2026-11-01", {
       mergedPrs: 10,
-      externalPrs: 5,
+     
       commits: 50,
       newRepos: 1,
       newWorks: 0,
@@ -106,7 +106,7 @@ describe("buildSupabaseDeps", () => {
       member_id: "m1",
       month: "2026-11-01",
       merged_prs: 10,
-      external_prs: 5,
+     
       commits: 50,
       new_repos: 1,
       new_works: 0,

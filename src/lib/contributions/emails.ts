@@ -20,13 +20,11 @@ export function renderWarningEmail(input: {
     input.division === "builder"
       ? [
           progress("PR ter-merge", stats.mergedPrs, rules.builder.mergedPrs),
-          progress("PR di repo orang lain", stats.externalPrs, rules.builder.externalPrs),
           progress("Commit di PR ter-merge", stats.commits, rules.builder.commits),
           progress("Repo baru", stats.newRepos, rules.builder.newRepos),
         ]
       : [
           progress("PR ter-merge", stats.mergedPrs, rules.creative.mergedPrs),
-          progress("PR di repo orang lain", stats.externalPrs, rules.creative.externalPrs),
           progress("Karya baru", stats.newWorks, rules.creative.newWorks),
         ];
 

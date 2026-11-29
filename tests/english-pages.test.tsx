@@ -28,8 +28,8 @@ import EnglishJoinPage, { metadata as joinMetadata } from "../src/app/(english)/
 import EnglishLayout from "../src/app/(english)/layout";
 
 const rules = {
-  builder: { merged_prs: 12, external_prs: 6, commits: 60, new_repos: 2 },
-  creative: { merged_prs: 9, external_prs: 4, new_works: 3 },
+  builder: { merged_prs: 12, commits: 60, new_repos: 2 },
+  creative: { merged_prs: 9, new_works: 3 },
 };
 
 beforeEach(() => {
@@ -50,7 +50,6 @@ describe("English landing", () => {
     render(await EnglishHomePage());
     const text = document.body.textContent ?? "";
     expect(text).toContain("12 merged pull requests");
-    expect(text).toContain("6 of them in repos owned by someone else");
     expect(text).toContain("60 commits");
     expect(text).toContain("3 new works");
   });
@@ -102,7 +101,7 @@ describe("English landing", () => {
     render(await EnglishHomePage());
     const text = document.body.textContent ?? "";
     expect(text).toContain("Members who meet the target earn a recognition tier");
-    expect(text).toContain("approved by someone other than the author");
+    expect(text).toContain("Every merged pull request in a MuaraAI org repo counts");
     expect(text).not.toContain("another member approved");
   });
 

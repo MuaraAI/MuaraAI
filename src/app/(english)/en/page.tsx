@@ -41,7 +41,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 const STEPS = [
   { title: "Sign in with GitHub", text: "Pick a division and a position, and tell us why you want to join." },
   { title: "A maintainer reviews your application", text: "When it is approved, your GitHub account is invited to the MuaraAI organisation." },
-  { title: "Contribute with pull requests", text: "Only merged pull requests approved by someone other than the author count toward your monthly target." },
+  { title: "Contribute with pull requests", text: "Every merged pull request in a MuaraAI org repo counts toward your monthly target." },
 ];
 
 export default async function EnglishHomePage() {
@@ -102,14 +102,14 @@ export default async function EnglishHomePage() {
           <div>
             <h3 className="font-display text-xl font-bold text-foreground">Builder</h3>
             <p className="mt-2 text-sm leading-relaxed text-secondary">
-              {plural(builder.mergedPrs, "merged pull request", "merged pull requests")}, {builder.externalPrs} of them in repos owned by someone else,{" "}
+              {plural(builder.mergedPrs, "merged pull request", "merged pull requests")},{" "}
               {plural(builder.commits, "commit", "commits")} inside those pull requests and {plural(builder.newRepos, "new repo", "new repos")}.
             </p>
           </div>
           <div>
             <h3 className="font-display text-xl font-bold text-foreground">Creative</h3>
             <p className="mt-2 text-sm leading-relaxed text-secondary">
-              {plural(creative.mergedPrs, "merged pull request", "merged pull requests")}, {creative.externalPrs} of them in repos owned by someone else and{" "}
+              {plural(creative.mergedPrs, "merged pull request", "merged pull requests")} and{" "}
               {plural(creative.newWorks, "new work", "new works")}.
             </p>
           </div>

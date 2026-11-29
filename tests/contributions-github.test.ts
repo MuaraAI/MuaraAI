@@ -17,13 +17,6 @@ const prNode = (over: Record<string, unknown> = {}) => ({
   repository: { name: "site" },
   commits: { totalCount: 4 },
   labels: { nodes: [{ name: "karya-baru" }] },
-  reviews: {
-    nodes: [
-      { state: "APPROVED", author: { login: "sari" } },
-      { state: "COMMENTED", author: { login: "joko" } },
-      { state: "APPROVED", author: null },
-    ],
-  },
   ...over,
 });
 
@@ -32,7 +25,7 @@ const page = (nodes: unknown[], next: string | null = null) => ({
 });
 
 describe("fetchMergedPrs", () => {
-  it("maps merged PRs, keeping only APPROVED reviewers, and skips non-PR nodes", async () => {
+  it("maps merged PRs and skips non-PR nodes", async () => {
     const fetchImpl = vi.fn(async () => response(page([prNode(), {}])));
     const result = await fetchMergedPrs("budi", "2026-11-01", "MuaraAI", { token: "tok", fetchImpl });
 
@@ -43,7 +36,6 @@ describe("fetchMergedPrs", () => {
         author: "budi",
         mergedAt: "2026-11-10T00:00:00Z",
         commits: 4,
-        approvedBy: ["sari"],
         labels: ["karya-baru"],
       },
     ]);
@@ -58,14 +50,14 @@ describe("fetchMergedPrs", () => {
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer tok");
     expect((init.headers as Record<string, string>)["User-Agent"]).toBe("MuaraAI-Portal");
     const { variables } = JSON.parse(init.body as string);
-    expect(variables.q).toBe("org:MuaraAI is:pr is:merged author:budi merged:2026-11-01..2026-11-30");
+    expect(variables.q).toBe("org:MuaraAI is:pr is:merged author:budi merged:2026-10-31T17:00:00Z..2026-11-30T16:59:59Z");
   });
 
-  it("asks only for APPROVED reviews so bot and comment reviews cannot push an approval out of the window", async () => {
+  it("does not ask for reviews: approval by someone else is not required", async () => {
     const fetchImpl = vi.fn(async () => response(page([])));
     await fetchMergedPrs("budi", "2026-11-01", "MuaraAI", { token: "tok", fetchImpl });
     const { query } = JSON.parse((fetchImpl.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
-    expect(query).toContain("reviews(states: APPROVED");
+    expect(query).not.toContain("reviews");
   });
 
   it("follows pagination and merges the pages", async () => {
@@ -185,7 +177,8 @@ describe("fetchOrgReposCreatedInMonth", () => {
             nodes: [
               { name: "a", createdAt: "2026-11-20T00:00:00Z" },
               { name: "b", createdAt: "2026-11-02T00:00:00Z" },
-              { name: "c", createdAt: "2026-10-31T23:59:59Z" },
+              { name: "d", createdAt: "2026-10-31T17:00:00Z" },
+              { name: "c", createdAt: "2026-10-31T16:59:59Z" },
             ],
           },
         },
@@ -194,7 +187,7 @@ describe("fetchOrgReposCreatedInMonth", () => {
     const fetchImpl = vi.fn(async () => response(body));
     const result = await fetchOrgReposCreatedInMonth("MuaraAI", "2026-11-01", { token: "tok", fetchImpl });
     expect(result.ok).toBe(true);
-    expect(result.repos.map((repo) => repo.name)).toEqual(["a", "b"]);
+    expect(result.repos.map((repo) => repo.name)).toEqual(["a", "b", "d"]);
   });
 
   it("is not ok when the API fails", async () => {
