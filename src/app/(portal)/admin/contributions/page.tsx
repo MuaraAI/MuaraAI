@@ -2,7 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { getMaintainerClient } from "@/lib/supabase/admin";
 import { PortalHeader } from "@/components/ui/section";
-import { monthLabel, monthStart, parseRules, type Division, type Standing } from "@/lib/contributions/rules";
+import { contributionDivisions, monthLabel, monthStart, parseRules, statsFromRow, type Standing } from "@/lib/contributions/rules";
 import ContributionsTable, { type ContributionRow } from "./contributions-table";
 import SyncButton from "./sync-button";
 
@@ -22,12 +22,12 @@ export default async function AdminContributionsPage() {
   const [membersRes, statsRes, evaluationsRes, rulesRes] = await Promise.all([
     admin
       .from("members")
-      .select("id, full_name, github_username, division, contribution_standing")
+      .select("id, full_name, github_username, division, divisions, contribution_standing")
       .eq("registration_status", "approved")
       .eq("membership_status", "active")
       .eq("is_active", true)
       .order("full_name"),
-    admin.from("monthly_contributions").select("member_id, merged_prs, commits, new_repos, new_works").eq("month", month),
+    admin.from("monthly_contributions").select("member_id, merged_prs, commits, new_repos, new_works, reports, secondary").eq("month", month),
     admin.from("contribution_evaluations").select("member_id, month, met, action, enforced").order("month", { ascending: false }).limit(500),
     admin.from("community_settings").select("value").eq("key", "contribution_rules").maybeSingle(),
   ]);
@@ -47,16 +47,9 @@ export default async function AdminContributionsPage() {
       id: member.id,
       name: member.full_name,
       github: member.github_username ?? "",
-      division: (member.division === "creative" ? "creative" : "builder") as Division,
+      division: contributionDivisions(member).primary,
       standing: (member.contribution_standing === "warned" ? "warned" : "good") as Standing,
-      stats: stats
-        ? {
-            mergedPrs: stats.merged_prs,
-            commits: stats.commits,
-            newRepos: stats.new_repos,
-            newWorks: stats.new_works,
-          }
-        : null,
+      stats: stats ? statsFromRow(stats) : null,
       lastEvaluation: lastEvaluation.get(member.id) ?? null,
     };
   });

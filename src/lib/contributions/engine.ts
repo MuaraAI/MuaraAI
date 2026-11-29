@@ -19,6 +19,8 @@ export interface EngineMember {
   fullName: string;
   email: string | null;
   division: Division;
+  /** Extra divisions the member chose to take on (each owes a few tasks; a miss only warns). */
+  secondaryDivisions: Division[];
   membershipStartedAt: string | null;
   standing: Standing;
   /** Consecutive evaluated months in which the target was met (as of the last evaluation). */
@@ -36,6 +38,8 @@ export interface EngineDeps {
   fetchPrs(login: string, month: string, org: string): ReturnType<typeof fetchMergedPrs>;
   fetchRepoCreator(repo: string, org: string): ReturnType<typeof fetchRepoCreator>;
   fetchOrgReposCreatedInMonth(org: string, month: string): ReturnType<typeof fetchOrgReposCreatedInMonth>;
+  /** Accepted security reports of a member in a month. Without it, Cybersecurity evaluations wait. */
+  fetchReports?(memberId: string, month: string): Promise<number | null>;
   saveStats(memberId: string, month: string, stats: MonthlyStats): Promise<void>;
   hasEvaluation(memberId: string, month: string): Promise<boolean>;
   /** Resolves true only when this call inserted the row (false when a concurrent run already did). */
@@ -134,14 +138,24 @@ export async function runContributionSync(
       }
     }
 
+    let reports = 0;
+    let reportsComplete = true;
+    if (member.division === "cybersecurity" && deps.fetchReports) {
+      const count = await deps.fetchReports(member.id, month);
+      if (count === null) reportsComplete = false;
+      else reports = count;
+    }
+
     return {
       stats: summarizeMonth({
         login: member.githubUsername,
         prs,
         ownedReposCreatedInMonth: owned,
         newWorkLabel: rules.newWorkLabel,
+        secondaryDivisions: member.secondaryDivisions,
+        reports,
       }),
-      complete: complete && reposComplete,
+      complete: complete && reposComplete && reportsComplete,
     };
   };
 
@@ -180,6 +194,11 @@ export async function runContributionSync(
 
       if (options.evaluate === false) continue;
       if (isGraceMonth(lastMonth, member.membershipStartedAt)) continue;
+      // Cybersecurity needs the report count: wait until it can be read rather than judging them on zero reports.
+      if (member.division === "cybersecurity" && !deps.fetchReports) {
+        summary.deferred += 1;
+        continue;
+      }
       if (await deps.hasEvaluation(member.id, lastMonth)) continue;
       if (!previous.complete) {
         summary.deferred += 1;

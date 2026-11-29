@@ -1,7 +1,8 @@
 import React from "react";
 import { normalizeLocale, type Locale } from "@/lib/locale";
 import { PORTAL_COPY } from "@/lib/portal-copy";
-import { monthLabel, type ContributionRules, type Division, type MonthlyStats, type Standing } from "@/lib/contributions/rules";
+import { monthLabel, secondaryShortfalls, type ContributionRules, type Division, type MonthlyStats, type Standing } from "@/lib/contributions/rules";
+import { DIVISION_NAMES } from "@/lib/structure";
 
 interface Metric {
   label: string;
@@ -18,11 +19,13 @@ function metricsFor(division: Division, stats: MonthlyStats, rules: Contribution
       { label: labels.newRepos, value: stats.newRepos, target: target.newRepos },
     ];
   }
-  const target = rules.creative;
-  return [
-    { label: labels.mergedPrs, value: stats.mergedPrs, target: target.mergedPrs },
-    { label: labels.newWorks, value: stats.newWorks, target: target.newWorks },
-  ];
+  if (division === "cybersecurity") {
+    return [
+      { label: labels.mergedPrs, value: stats.mergedPrs, target: rules.cybersecurity.mergedPrs },
+      { label: labels.reports, value: stats.reports ?? 0, target: rules.cybersecurity.reports },
+    ];
+  }
+  return [{ label: labels.newWorks, value: stats.newWorks, target: rules.creative.newWorks }];
 }
 
 export default function ContributionCard({
@@ -32,6 +35,7 @@ export default function ContributionCard({
   standing,
   month,
   locale = "id",
+  secondaryDivisions = [],
 }: {
   division: Division;
   stats: MonthlyStats | null;
@@ -39,9 +43,15 @@ export default function ContributionCard({
   standing: Standing;
   month: string;
   locale?: Locale;
+  /** Extra divisions the member took on; each owes a few tasks and a miss only shows a reminder. */
+  secondaryDivisions?: Division[];
 }) {
   const t = PORTAL_COPY[normalizeLocale(locale)].contribution;
   const metrics = stats ? metricsFor(division, stats, rules, t.metrics) : [];
+  const secondary = stats
+    ? secondaryDivisions.map((extra) => ({ label: `${t.metrics.secondary}: ${DIVISION_NAMES[extra]}`, value: stats.secondary?.[extra] ?? 0, target: rules.secondaryTasks }))
+    : [];
+  const behind = stats ? secondaryShortfalls(stats, secondaryDivisions, rules).length > 0 : false;
 
   return (
     <section className="px-card bg-white p-6 space-y-4">
@@ -58,7 +68,7 @@ export default function ContributionCard({
 
       {stats ? (
         <ul className="space-y-2.5 text-sm">
-          {metrics.map((metric) => (
+          {[...metrics, ...secondary].map((metric) => (
             <li key={metric.label} className="flex items-center justify-between gap-3">
               <span className="text-secondary">{metric.label}</span>
               <span className="flex items-center gap-2">
@@ -73,6 +83,8 @@ export default function ContributionCard({
       ) : (
         <p className="text-sm text-secondary">{t.empty}</p>
       )}
+
+      {behind && <p className="text-xs text-amber-900">{t.secondaryWarning}</p>}
 
       <p className="text-xs text-secondary">
         {t.footnote}

@@ -59,7 +59,7 @@ describe("contribution emails", () => {
       rules: DEFAULT_RULES,
     });
     expect(mail.html.toLowerCase()).not.toContain("commit");
-    expect(mail.html).toContain("0/1");
+    expect(mail.html).toContain("0/2");
     expect(mail.html.toLowerCase()).toContain("karya baru");
   });
 

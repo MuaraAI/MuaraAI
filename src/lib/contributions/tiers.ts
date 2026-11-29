@@ -7,16 +7,13 @@ export const TIER_NAMES: Record<Exclude<Tier, 0>, string> = { 1: "Riak", 2: "Aru
 /** Count metrics that scale with the tier multiplier; new repos and new works only need their base target. */
 function countPairs(division: Division, stats: MonthlyStats, rules: ContributionRules): [number, number][] {
   if (division === "builder") {
-    const target = rules.builder;
     return [
-      [stats.mergedPrs, target.mergedPrs],
-      [stats.commits, target.commits],
+      [stats.mergedPrs, rules.builder.mergedPrs],
+      [stats.commits, rules.builder.commits],
     ];
   }
-  const target = rules.creative;
-  return [
-    [stats.mergedPrs, target.mergedPrs],
-  ];
+  if (division === "cybersecurity") return [[stats.mergedPrs, rules.cybersecurity.mergedPrs]];
+  return [[stats.newWorks, rules.creative.newWorks]];
 }
 
 /** 0 = no badge (target missed), 1 Riak (target met), 2 Arus, 3 Pasang, 4 Samudra (multiples of the target). */

@@ -28,13 +28,13 @@ describe("ContributionsTable", () => {
   it("does not show commits for a creative but shows new works", () => {
     render(
       <ContributionsTable
-        rows={[row({ division: "creative", stats: { mergedPrs: 10, commits: 0, newRepos: 0, newWorks: 1 } })]}
+        rows={[row({ division: "creative", stats: { mergedPrs: 0, commits: 0, newRepos: 0, newWorks: 1 } })]}
         rules={DEFAULT_RULES}
       />
     );
-    const progress = screen.getByText(/PR 10\/10/).textContent ?? "";
+    const progress = screen.getByText(/Karya baru 1\/2/).textContent ?? "";
     expect(progress).not.toContain("Commit");
-    expect(progress).toContain("Karya baru 1/1");
+    expect(progress).not.toContain("PR ");
   });
 
   it("marks warned members and describes the last evaluation, including dry runs", () => {

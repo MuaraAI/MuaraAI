@@ -14,7 +14,7 @@ import { PortalHeader } from "@/components/ui/section";
 import ContributionCard from "@/components/portal/contribution-card";
 import TierBadge from "@/components/members/tier-badge";
 import SessionsSection from "@/components/portal/sessions-section";
-import { monthStart, parseRules, type ContributionRules, type MonthlyStats } from "@/lib/contributions/rules";
+import { contributionDivisions, monthStart, parseRules, statsFromRow, type ContributionRules, type MonthlyStats } from "@/lib/contributions/rules";
 
 export default async function DashboardProfilePage() {
   const locale = await currentLocale();
@@ -57,7 +57,7 @@ export default async function DashboardProfilePage() {
     const month = monthStart(new Date());
     const { data: statsRow } = await (await createPrivilegedClient())
       .from("monthly_contributions")
-      .select("merged_prs, commits, new_repos, new_works")
+      .select("merged_prs, commits, new_repos, new_works, reports, secondary")
       .eq("member_id", member.id)
       .eq("month", month)
       .maybeSingle();
@@ -69,14 +69,7 @@ export default async function DashboardProfilePage() {
     contribution = {
       month,
       rules: parseRules(rulesSetting?.value),
-      stats: statsRow
-        ? {
-            mergedPrs: statsRow.merged_prs,
-            commits: statsRow.commits,
-            newRepos: statsRow.new_repos,
-            newWorks: statsRow.new_works,
-          }
-        : null,
+      stats: statsRow ? statsFromRow(statsRow) : null,
     };
   }
 
@@ -173,7 +166,8 @@ export default async function DashboardProfilePage() {
 
       {contribution && (
         <ContributionCard
-          division={member.division === "creative" ? "creative" : "builder"}
+          division={contributionDivisions(member).primary}
+          secondaryDivisions={contributionDivisions(member).secondary}
           stats={contribution.stats}
           rules={contribution.rules}
           standing={member.contribution_standing ?? "good"}

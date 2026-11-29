@@ -20,7 +20,10 @@ describe("RulesForm", () => {
     expect((screen.getByLabelText(/Mode penegakan/i) as HTMLSelectElement).value).toBe("dry_run");
     expect((screen.getByLabelText(/Builder: PR ter-merge/i) as HTMLInputElement).value).toBe("10");
     expect((screen.getByLabelText(/Builder: commit/i) as HTMLInputElement).value).toBe("50");
-    expect((screen.getByLabelText(/Creative: karya baru/i) as HTMLInputElement).value).toBe("1");
+    expect((screen.getByLabelText(/Creative: karya baru/i) as HTMLInputElement).value).toBe("2");
+    expect((screen.getByLabelText(/Cybersecurity: PR ter-merge/i) as HTMLInputElement).value).toBe("5");
+    expect((screen.getByLabelText(/Cybersecurity: laporan keamanan/i) as HTMLInputElement).value).toBe("1");
+    expect((screen.getByLabelText(/Tugas per bulan di tiap divisi tambahan/i) as HTMLInputElement).value).toBe("2");
     expect((screen.getByLabelText(/Label karya baru/i) as HTMLInputElement).value).toBe("karya-baru");
   });
 

@@ -32,11 +32,12 @@ describe("tierFor", () => {
 
   it("never asks for a multiplier on new repos or new works", () => {
     expect(tierFor("builder", stats({ mergedPrs: 30, commits: 150, newRepos: 1 }), DEFAULT_RULES)).toBe(4);
-    expect(tierFor("creative", stats({ mergedPrs: 30, commits: 0, newRepos: 0, newWorks: 1 }), DEFAULT_RULES)).toBe(4);
+    expect(tierFor("cybersecurity", stats({ mergedPrs: 15, reports: 1 }), DEFAULT_RULES)).toBe(4);
   });
 
-  it("judges a creative by pull requests only, not commits", () => {
-    expect(tierFor("creative", stats({ mergedPrs: 20, commits: 0, newRepos: 0, newWorks: 1 }), DEFAULT_RULES)).toBe(3);
+  it("judges a creative by new works only", () => {
+    expect(tierFor("creative", stats({ mergedPrs: 0, commits: 0, newRepos: 0, newWorks: 4 }), DEFAULT_RULES)).toBe(3);
+    expect(tierFor("creative", stats({ newWorks: 6 }), DEFAULT_RULES)).toBe(4);
   });
 
   it("treats a zero target as satisfied without producing NaN", () => {
