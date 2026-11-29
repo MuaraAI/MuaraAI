@@ -9,8 +9,8 @@ export interface ContributionRules {
   enforcement: Enforcement;
   org: string;
   newWorkLabel: string;
-  builder: { mergedPrs: number; externalPrs: number; commits: number; newRepos: number };
-  creative: { mergedPrs: number; externalPrs: number; newWorks: number };
+  builder: { mergedPrs: number; commits: number; newRepos: number };
+  creative: { mergedPrs: number; newWorks: number };
   /** Multipliers of the base target needed for tiers Arus, Pasang and Samudra. */
   tierMultipliers: { arus: number; pasang: number; samudra: number };
 }
@@ -20,13 +20,11 @@ export interface PullRequestFact {
   author: string;
   mergedAt: string;
   commits: number;
-  approvedBy: string[];
   labels: string[];
 }
 
 export interface MonthlyStats {
   mergedPrs: number;
-  externalPrs: number;
   commits: number;
   newRepos: number;
   newWorks: number;
@@ -36,8 +34,8 @@ export const DEFAULT_RULES: ContributionRules = {
   enforcement: "dry_run",
   org: "MuaraAI",
   newWorkLabel: "karya-baru",
-  builder: { mergedPrs: 10, externalPrs: 5, commits: 50, newRepos: 1 },
-  creative: { mergedPrs: 10, externalPrs: 5, newWorks: 1 },
+  builder: { mergedPrs: 10, commits: 50, newRepos: 1 },
+  creative: { mergedPrs: 10, newWorks: 1 },
   tierMultipliers: { arus: 1.5, pasang: 2, samudra: 3 },
 };
 
@@ -75,13 +73,11 @@ export function parseRules(value: unknown): ContributionRules {
     newWorkLabel: text(root.new_work_label, d.newWorkLabel),
     builder: {
       mergedPrs: count(builder.merged_prs, d.builder.mergedPrs),
-      externalPrs: count(builder.external_prs, d.builder.externalPrs),
       commits: count(builder.commits, d.builder.commits),
       newRepos: count(builder.new_repos, d.builder.newRepos),
     },
     creative: {
       mergedPrs: count(creative.merged_prs, d.creative.mergedPrs),
-      externalPrs: count(creative.external_prs, d.creative.externalPrs),
       newWorks: count(creative.new_works, d.creative.newWorks),
     },
   };
@@ -95,13 +91,11 @@ export function serializeRules(rules: ContributionRules): Record<string, unknown
     new_work_label: rules.newWorkLabel,
     builder: {
       merged_prs: rules.builder.mergedPrs,
-      external_prs: rules.builder.externalPrs,
       commits: rules.builder.commits,
       new_repos: rules.builder.newRepos,
     },
     creative: {
       merged_prs: rules.creative.mergedPrs,
-      external_prs: rules.creative.externalPrs,
       new_works: rules.creative.newWorks,
     },
     tier_multipliers: { ...rules.tierMultipliers },
@@ -110,9 +104,18 @@ export function serializeRules(rules: ContributionRules): Record<string, unknown
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-/** First day of the UTC month of `date`, as YYYY-MM-01. */
+const WIB_OFFSET_MS = 7 * 3_600_000;
+
+/** First day of the month of `date` in WIB (UTC+7), as YYYY-MM-01. */
 export function monthStart(date: Date): string {
-  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-01`;
+  const wib = new Date(date.getTime() + WIB_OFFSET_MS);
+  return `${wib.getUTCFullYear()}-${pad(wib.getUTCMonth() + 1)}-01`;
+}
+
+/** The instants a WIB month spans: `from` inclusive, `until` exclusive, as UTC ISO strings. */
+export function monthRange(month: string): { from: string; until: string } {
+  const at = (m: string) => new Date(Date.parse(`${m}T00:00:00Z`) - WIB_OFFSET_MS).toISOString().replace(".000Z", "Z");
+  return { from: at(month), until: at(nextMonth(month)) };
 }
 
 function shiftMonth(month: string, delta: number): string {
@@ -123,7 +126,7 @@ function shiftMonth(month: string, delta: number): string {
 export const previousMonth = (month: string): string => shiftMonth(month, -1);
 export const nextMonth = (month: string): string => shiftMonth(month, 1);
 
-/** "2026-11-01" -> "November 2026" (UTC, Indonesian). */
+/** "2026-11-01" -> "November 2026" (Indonesian). */
 export function monthLabel(month: string, locale: Locale = "id"): string {
   return new Date(`${month}T00:00:00Z`).toLocaleDateString(DATE_LOCALE[locale], { month: "long", year: "numeric", timeZone: "UTC" });
 }
@@ -139,23 +142,16 @@ export function isGraceMonth(month: string, membershipStartedAt: string | null):
 export function summarizeMonth(input: {
   login: string;
   prs: PullRequestFact[];
-  repoCreators: Record<string, string | null>;
   ownedReposCreatedInMonth: number;
   newWorkLabel: string;
 }): MonthlyStats {
   const login = input.login.toLowerCase();
   const label = input.newWorkLabel.toLowerCase();
-  const valid = input.prs.filter((pr) => pr.approvedBy.some((approver) => approver.toLowerCase() !== login));
-
   return {
-    mergedPrs: valid.length,
-    externalPrs: valid.filter((pr) => {
-      const creator = input.repoCreators[pr.repo];
-      return !creator || creator.toLowerCase() !== login;
-    }).length,
-    commits: valid.reduce((total, pr) => total + pr.commits, 0),
+    mergedPrs: input.prs.length,
+    commits: input.prs.reduce((total, pr) => total + pr.commits, 0),
     newRepos: input.ownedReposCreatedInMonth,
-    newWorks: valid.filter((pr) => pr.labels.some((name) => name.toLowerCase() === label)).length,
+    newWorks: input.prs.filter((pr) => pr.labels.some((name) => name.toLowerCase() === label)).length,
   };
 }
 
@@ -164,7 +160,6 @@ export function meetsTarget(division: Division, stats: MonthlyStats, rules: Cont
     const target = rules.builder;
     return (
       stats.mergedPrs >= target.mergedPrs &&
-      stats.externalPrs >= target.externalPrs &&
       stats.commits >= target.commits &&
       stats.newRepos >= target.newRepos
     );
@@ -172,7 +167,6 @@ export function meetsTarget(division: Division, stats: MonthlyStats, rules: Cont
   const target = rules.creative;
   return (
     stats.mergedPrs >= target.mergedPrs &&
-    stats.externalPrs >= target.externalPrs &&
     stats.newWorks >= target.newWorks
   );
 }

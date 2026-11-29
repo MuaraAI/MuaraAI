@@ -10,7 +10,7 @@ const row = (over: Partial<ContributionRow> = {}): ContributionRow => ({
   github: "budi",
   division: "builder",
   standing: "good",
-  stats: { mergedPrs: 4, externalPrs: 2, commits: 20, newRepos: 0, newWorks: 0 },
+  stats: { mergedPrs: 4, commits: 20, newRepos: 0, newWorks: 0 },
   lastEvaluation: null,
   ...over,
 });
@@ -21,14 +21,14 @@ describe("ContributionsTable", () => {
     expect(screen.getByText("Budi Santoso")).toBeTruthy();
     expect(screen.getByText("@budi")).toBeTruthy();
     const progress = screen.getByText(/PR 4\/10/).textContent ?? "";
-    for (const part of ["PR 4/10", "Eksternal 2/5", "Commit 20/50", "Repo baru 0/1"]) expect(progress).toContain(part);
+    for (const part of ["PR 4/10", "Commit 20/50", "Repo baru 0/1"]) expect(progress).toContain(part);
     expect(screen.getByText("Baik")).toBeTruthy();
   });
 
   it("does not show commits for a creative but shows new works", () => {
     render(
       <ContributionsTable
-        rows={[row({ division: "creative", stats: { mergedPrs: 10, externalPrs: 5, commits: 0, newRepos: 0, newWorks: 1 } })]}
+        rows={[row({ division: "creative", stats: { mergedPrs: 10, commits: 0, newRepos: 0, newWorks: 1 } })]}
         rules={DEFAULT_RULES}
       />
     );

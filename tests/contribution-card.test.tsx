@@ -4,14 +4,14 @@ import React from "react";
 import ContributionCard from "../src/components/portal/contribution-card";
 import { DEFAULT_RULES } from "../src/lib/contributions/rules";
 
-const stats = { mergedPrs: 4, externalPrs: 5, commits: 20, newRepos: 0, newWorks: 0 };
+const stats = { mergedPrs: 4, commits: 20, newRepos: 0, newWorks: 0 };
 
 describe("ContributionCard", () => {
   it("shows each builder metric against its target and marks the ones already reached", () => {
-    render(<ContributionCard division="builder" stats={stats} rules={DEFAULT_RULES} standing="good" month="2026-12-01" />);
+    render(<ContributionCard division="builder" stats={{ ...stats, newRepos: 1 }} rules={DEFAULT_RULES} standing="good" month="2026-12-01" />);
 
     expect(screen.getByText(/Desember 2026/)).toBeTruthy();
-    for (const progress of ["4/10", "5/5", "20/50", "0/1"]) expect(screen.getByText(progress)).toBeTruthy();
+    for (const progress of ["4/10", "20/50", "1/1"]) expect(screen.getByText(progress)).toBeTruthy();
     expect(screen.getAllByText("Tercapai")).toHaveLength(1);
   });
 

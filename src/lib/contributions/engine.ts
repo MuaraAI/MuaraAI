@@ -121,10 +121,6 @@ export async function runContributionSync(
   const computeStats = async (member: EngineMember, month: string): Promise<{ stats: MonthlyStats; complete: boolean }> => {
     const { prs, complete } = await deps.fetchPrs(member.githubUsername, month, rules.org);
 
-    const repoCreators: Record<string, string | null> = {};
-    // An unknown creator of a repo someone merged into counts as "external" (never hurts the member).
-    for (const repo of new Set(prs.map((pr) => pr.repo))) repoCreators[repo] = (await creatorOf(repo)).creator;
-
     let owned = 0;
     let reposComplete = true;
     if (member.division === "builder") {
@@ -142,7 +138,6 @@ export async function runContributionSync(
       stats: summarizeMonth({
         login: member.githubUsername,
         prs,
-        repoCreators,
         ownedReposCreatedInMonth: owned,
         newWorkLabel: rules.newWorkLabel,
       }),

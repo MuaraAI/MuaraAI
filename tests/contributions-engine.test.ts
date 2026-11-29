@@ -22,7 +22,6 @@ const pr = (repo: string, over: Partial<PullRequestFact> = {}): PullRequestFact 
   author: "budi",
   mergedAt: "2026-11-10T00:00:00Z",
   commits: 5,
-  approvedBy: ["sari"],
   labels: [],
   ...over,
 });

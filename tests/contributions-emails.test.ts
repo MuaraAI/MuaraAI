@@ -10,7 +10,7 @@ vi.mock("resend", () => ({
 import { renderKickEmail, renderWarningEmail, sendContributionEmail } from "../src/lib/contributions/emails";
 import { DEFAULT_RULES } from "../src/lib/contributions/rules";
 
-const stats = { mergedPrs: 4, externalPrs: 2, commits: 20, newRepos: 0, newWorks: 0 };
+const stats = { mergedPrs: 4, commits: 20, newRepos: 0, newWorks: 0 };
 
 describe("sendContributionEmail", () => {
   afterEach(() => {
@@ -44,7 +44,7 @@ describe("contribution emails", () => {
   it("shows a builder the month, each metric against its target, and the consequence", () => {
     const mail = renderWarningEmail({ name: "Budi", month: "2026-11-01", stats, division: "builder", rules: DEFAULT_RULES });
     expect(mail.subject).toContain("November 2026");
-    for (const progress of ["4/10", "2/5", "20/50", "0/1"]) expect(mail.html).toContain(progress);
+    for (const progress of ["4/10", "20/50", "0/1"]) expect(mail.html).toContain(progress);
     expect(mail.html).toContain("keanggotaanmu akan dihentikan");
     expect(mail.html).toContain("https://muaraai.com/dashboard");
     expect(mail.html).toContain("Halo Budi");

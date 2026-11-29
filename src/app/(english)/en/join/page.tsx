@@ -43,7 +43,7 @@ const STEPS = [
   },
   {
     title: "Start contributing",
-    text: "Pick a repository and open a pull request. Merged pull requests approved by someone other than the author count toward your monthly target.",
+    text: "Pick a repository and open a pull request. Every merged pull request counts toward your monthly target.",
   },
 ];
 

@@ -82,10 +82,10 @@ export const PORTAL_COPY = {
     contribution: {
       title: "Kontribusi bulan ini",
       warned: "Bulan lalu belum memenuhi target. Penuhi target bulan ini agar keanggotaanmu tetap aman.",
-      metrics: { mergedPrs: "PR ter-merge", externalPrs: "PR di repo orang lain", commits: "Commit di PR ter-merge", newRepos: "Repo baru", newWorks: "Karya baru" },
+      metrics: { mergedPrs: "PR ter-merge", commits: "Commit di PR ter-merge", newRepos: "Repo baru", newWorks: "Karya baru" },
       reached: "Tercapai",
       empty: "Belum ada data kontribusi bulan ini. Data diperbarui otomatis setiap hari.",
-      footnote: "Hanya PR yang sudah di-merge dan di-approve anggota lain yang dihitung. Batas bulan memakai UTC (pukul 07.00 WIB).",
+      footnote: "Semua PR yang sudah di-merge di repo org MuaraAI dihitung. Periode tiap bulan: tanggal 1 sampai akhir bulan, waktu WIB.",
     },
     sessions: {
       title: "Sesi Discord",
@@ -194,10 +194,10 @@ export const PORTAL_COPY = {
     contribution: {
       title: "This month's contribution",
       warned: "You did not meet last month's target. Meet this month's target to keep your membership safe.",
-      metrics: { mergedPrs: "Merged PRs", externalPrs: "PRs in other people's repos", commits: "Commits in merged PRs", newRepos: "New repos", newWorks: "New works" },
+      metrics: { mergedPrs: "Merged PRs", commits: "Commits in merged PRs", newRepos: "New repos", newWorks: "New works" },
       reached: "Reached",
       empty: "No contribution data for this month yet. It updates automatically every day.",
-      footnote: "Only pull requests that are merged and approved by another member count. The month boundary uses UTC (07:00 WIB).",
+      footnote: "Every pull request merged in a MuaraAI org repo counts. Each month runs from the 1st to the last day, in WIB (UTC+7).",
     },
     sessions: {
       title: "Discord Sessions",

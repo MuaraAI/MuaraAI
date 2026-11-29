@@ -14,7 +14,6 @@ function metricsFor(division: Division, stats: MonthlyStats, rules: Contribution
     const target = rules.builder;
     return [
       { label: labels.mergedPrs, value: stats.mergedPrs, target: target.mergedPrs },
-      { label: labels.externalPrs, value: stats.externalPrs, target: target.externalPrs },
       { label: labels.commits, value: stats.commits, target: target.commits },
       { label: labels.newRepos, value: stats.newRepos, target: target.newRepos },
     ];
@@ -22,7 +21,6 @@ function metricsFor(division: Division, stats: MonthlyStats, rules: Contribution
   const target = rules.creative;
   return [
     { label: labels.mergedPrs, value: stats.mergedPrs, target: target.mergedPrs },
-    { label: labels.externalPrs, value: stats.externalPrs, target: target.externalPrs },
     { label: labels.newWorks, value: stats.newWorks, target: target.newWorks },
   ];
 }
