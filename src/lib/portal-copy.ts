@@ -82,7 +82,8 @@ export const PORTAL_COPY = {
     contribution: {
       title: "Kontribusi bulan ini",
       warned: "Bulan lalu belum memenuhi target. Penuhi target bulan ini agar keanggotaanmu tetap aman.",
-      metrics: { mergedPrs: "PR ter-merge", commits: "Commit di PR ter-merge", newRepos: "Repo baru", newWorks: "Karya baru" },
+      metrics: { mergedPrs: "PR ter-merge", commits: "Commit di PR ter-merge", newRepos: "Repo baru", newWorks: "Karya baru", reports: "Laporan keamanan", secondary: "Tugas divisi" },
+      secondaryWarning: "Kamu mengambil divisi tambahan: selesaikan tugasnya bulan ini. Kalau terlewat hanya jadi pengingat, tidak memengaruhi keanggotaan.",
       reached: "Tercapai",
       empty: "Belum ada data kontribusi bulan ini. Data diperbarui otomatis setiap hari.",
       footnote: "Semua PR yang sudah di-merge di repo org MuaraAI dihitung. Periode tiap bulan: tanggal 1 sampai akhir bulan, waktu WIB.",
@@ -194,7 +195,8 @@ export const PORTAL_COPY = {
     contribution: {
       title: "This month's contribution",
       warned: "You did not meet last month's target. Meet this month's target to keep your membership safe.",
-      metrics: { mergedPrs: "Merged PRs", commits: "Commits in merged PRs", newRepos: "New repos", newWorks: "New works" },
+      metrics: { mergedPrs: "Merged PRs", commits: "Commits in merged PRs", newRepos: "New repos", newWorks: "New works", reports: "Security reports", secondary: "Division tasks" },
+      secondaryWarning: "You took an extra division: finish its tasks this month. Missing them is only a reminder and does not affect your membership.",
       reached: "Reached",
       empty: "No contribution data for this month yet. It updates automatically every day.",
       footnote: "Every pull request merged in a MuaraAI org repo counts. Each month runs from the 1st to the last day, in WIB (UTC+7).",

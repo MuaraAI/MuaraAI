@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { runContributionSync, type EngineDeps, type EngineMember } from "../src/lib/contributions/engine";
-import { DEFAULT_RULES, type ContributionRules, type PullRequestFact } from "../src/lib/contributions/rules";
+import { DEFAULT_RULES, type ContributionRules, type MonthlyStats, type PullRequestFact } from "../src/lib/contributions/rules";
 
 const NOW = new Date("2026-12-02T10:00:00Z"); // current month 2026-12, evaluates 2026-11
 const MONTH = "2026-11-01";
@@ -11,6 +11,7 @@ const member = (over: Partial<EngineMember> = {}): EngineMember => ({
   fullName: "Budi",
   email: "budi@example.com",
   division: "builder",
+  secondaryDivisions: [],
   membershipStartedAt: "2026-09-10T00:00:00Z",
   standing: "good",
   streak: 0,
@@ -28,7 +29,7 @@ const pr = (repo: string, over: Partial<PullRequestFact> = {}): PullRequestFact 
 
 /** 10 valid PRs, 5 of them in someone else's repo, 50 commits: meets the builder target with 1 new repo. */
 const goodBuilderPrs = () => [...Array.from({ length: 5 }, () => pr("ext")), ...Array.from({ length: 5 }, () => pr("mine"))];
-const goodCreativePrs = () => [...Array.from({ length: 5 }, () => pr("ext", { commits: 0 })), ...Array.from({ length: 4 }, () => pr("mine", { commits: 0 })), pr("mine", { commits: 0, labels: ["karya-baru"] })];
+const goodCreativePrs = () => [...Array.from({ length: 5 }, () => pr("ext", { commits: 0 })), ...Array.from({ length: 4 }, () => pr("mine", { commits: 0 })), pr("mine", { commits: 0, labels: ["karya-baru"] }), pr("mine", { commits: 0, labels: ["karya-baru"] })];
 
 function env(options: {
   members: EngineMember[];
@@ -43,11 +44,13 @@ function env(options: {
   duplicate?: boolean;
   lateAfterFirstCall?: boolean;
   failTier?: boolean;
+  reports?: number | null;
+  withReports?: boolean;
 }) {
   const calls: string[] = [];
   const tiers: { memberId: string; tier: number; streak: number }[] = [];
   let nowCalls = 0;
-  const saved: { stats: { memberId: string; month: string }[]; evaluations: { memberId: string; month: string; met: boolean; action: string; enforced: boolean }[] } = {
+  const saved: { stats: { memberId: string; month: string; stats: MonthlyStats }[]; evaluations: { memberId: string; month: string; met: boolean; action: string; enforced: boolean }[] } = {
     stats: [],
     evaluations: [],
   };
@@ -68,12 +71,13 @@ function env(options: {
       if (options.throwFor === login) throw new Error("boom");
       return { prs: options.prs?.[login] ?? [], complete: !options.incomplete?.includes(login) };
     },
+    ...(options.withReports ? { fetchReports: async () => (options.reports === undefined ? 0 : options.reports) } : {}),
     fetchRepoCreator: async () => ({ creator: null, createdAt: null, ok: false }),
     fetchOrgReposCreatedInMonth: async () => ({
       repos: (options.orgRepos ?? ["mine"]).map((name) => ({ name, createdAt: "2026-11-05T00:00:00Z" })),
       ok: true,
     }),
-    saveStats: async (memberId, month) => void saved.stats.push({ memberId, month }),
+    saveStats: async (memberId, month, stats) => void saved.stats.push({ memberId, month, stats }),
     hasEvaluation: async (memberId, month) => Boolean(options.evaluated?.includes(`${memberId}:${month}`)),
     saveEvaluation: async (row) => {
       calls.push("saveEvaluation");
@@ -283,5 +287,34 @@ describe("runContributionSync", () => {
     const { deps, saved } = env({ members: [member({ division: "creative" })], rules: { enforcement: "full" }, prs: { budi: goodCreativePrs() } });
     await runContributionSync(deps);
     expect(saved.evaluations).toEqual([{ memberId: "m1", month: MONTH, met: true, action: "none", enforced: true }]);
+  });
+
+  it("keeps a Cybersecurity evaluation waiting until security reports can be read", async () => {
+    const waiting = env({ members: [member({ division: "cybersecurity" })], rules: { enforcement: "full" }, prs: { budi: [] } });
+    const summary = await runContributionSync(waiting.deps);
+    expect(summary).toMatchObject({ evaluated: 0, deferred: 1 });
+    expect(waiting.saved.evaluations).toEqual([]);
+  });
+
+  it("judges Cybersecurity on 5 PRs and an accepted report, and defers when the report count is unreadable", async () => {
+    const fivePrs = Array.from({ length: 5 }, () => pr("ext", { commits: 0 }));
+    const met = env({ members: [member({ division: "cybersecurity" })], rules: { enforcement: "full" }, prs: { budi: fivePrs }, withReports: true, reports: 1 });
+    await runContributionSync(met.deps);
+    expect(met.saved.evaluations).toEqual([{ memberId: "m1", month: MONTH, met: true, action: "none", enforced: true }]);
+
+    const noReport = env({ members: [member({ division: "cybersecurity" })], prs: { budi: fivePrs }, withReports: true, reports: 0 });
+    await runContributionSync(noReport.deps);
+    expect(noReport.saved.evaluations[0]).toMatchObject({ met: false });
+
+    const unreadable = env({ members: [member({ division: "cybersecurity" })], prs: { budi: fivePrs }, withReports: true, reports: null });
+    expect((await runContributionSync(unreadable.deps)).deferred).toBe(1);
+  });
+
+  it("records tasks done in an extra division without letting them change the verdict", async () => {
+    const prs = [...Array.from({ length: 10 }, () => pr("ext", { commits: 5 })), pr("ext", { commits: 0, labels: ["div:creative"] })];
+    const { deps, saved } = env({ members: [member({ secondaryDivisions: ["creative"] })], rules: { enforcement: "full" }, prs: { budi: prs } });
+    await runContributionSync(deps);
+    expect(saved.stats[0].stats.secondary).toEqual({ creative: 1 });
+    expect(saved.evaluations[0]).toMatchObject({ met: true, action: "none" });
   });
 });

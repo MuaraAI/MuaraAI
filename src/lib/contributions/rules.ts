@@ -1,7 +1,8 @@
 import type { Locale } from "@/lib/locale";
 import { DATE_LOCALE } from "@/lib/portal-copy";
 
-export type Division = "builder" | "creative";
+export type Division = "builder" | "creative" | "cybersecurity";
+export const DIVISION_LABEL_PREFIX = "div:";
 export type Enforcement = "dry_run" | "warn_only" | "full";
 export type Standing = "good" | "warned";
 
@@ -10,7 +11,10 @@ export interface ContributionRules {
   org: string;
   newWorkLabel: string;
   builder: { mergedPrs: number; commits: number; newRepos: number };
-  creative: { mergedPrs: number; newWorks: number };
+  creative: { newWorks: number };
+  cybersecurity: { mergedPrs: number; reports: number };
+  /** Tasks a member owes per month in each extra division they chose to take on (a miss only warns). */
+  secondaryTasks: number;
   /** Multipliers of the base target needed for tiers Arus, Pasang and Samudra. */
   tierMultipliers: { arus: number; pasang: number; samudra: number };
 }
@@ -28,6 +32,10 @@ export interface MonthlyStats {
   commits: number;
   newRepos: number;
   newWorks: number;
+  /** Accepted security reports (Cybersecurity). Absent = none. */
+  reports?: number;
+  /** PRs labelled `div:<division>` this month, per division. */
+  secondary?: Partial<Record<Division, number>>;
 }
 
 export const DEFAULT_RULES: ContributionRules = {
@@ -35,7 +43,9 @@ export const DEFAULT_RULES: ContributionRules = {
   org: "MuaraAI",
   newWorkLabel: "karya-baru",
   builder: { mergedPrs: 10, commits: 50, newRepos: 1 },
-  creative: { mergedPrs: 10, newWorks: 1 },
+  creative: { newWorks: 2 },
+  cybersecurity: { mergedPrs: 5, reports: 1 },
+  secondaryTasks: 2,
   tierMultipliers: { arus: 1.5, pasang: 2, samudra: 3 },
 };
 
@@ -62,6 +72,7 @@ export function parseRules(value: unknown): ContributionRules {
   const root = isRecord(value) ? value : {};
   const builder = isRecord(root.builder) ? root.builder : {};
   const creative = isRecord(root.creative) ? root.creative : {};
+  const cyber = isRecord(root.cybersecurity) ? root.cybersecurity : {};
   const d = DEFAULT_RULES;
   const rawTiers = isRecord(root.tier_multipliers) ? root.tier_multipliers : {};
   const parsedTiers = { arus: rawTiers.arus, pasang: rawTiers.pasang, samudra: rawTiers.samudra } as ContributionRules["tierMultipliers"];
@@ -76,10 +87,12 @@ export function parseRules(value: unknown): ContributionRules {
       commits: count(builder.commits, d.builder.commits),
       newRepos: count(builder.new_repos, d.builder.newRepos),
     },
-    creative: {
-      mergedPrs: count(creative.merged_prs, d.creative.mergedPrs),
-      newWorks: count(creative.new_works, d.creative.newWorks),
+    creative: { newWorks: count(creative.new_works, d.creative.newWorks) },
+    cybersecurity: {
+      mergedPrs: count(cyber.merged_prs, d.cybersecurity.mergedPrs),
+      reports: count(cyber.reports, d.cybersecurity.reports),
     },
+    secondaryTasks: count(root.secondary_tasks, d.secondaryTasks),
   };
 }
 
@@ -94,10 +107,9 @@ export function serializeRules(rules: ContributionRules): Record<string, unknown
       commits: rules.builder.commits,
       new_repos: rules.builder.newRepos,
     },
-    creative: {
-      merged_prs: rules.creative.mergedPrs,
-      new_works: rules.creative.newWorks,
-    },
+    creative: { new_works: rules.creative.newWorks },
+    cybersecurity: { merged_prs: rules.cybersecurity.mergedPrs, reports: rules.cybersecurity.reports },
+    secondary_tasks: rules.secondaryTasks,
     tier_multipliers: { ...rules.tierMultipliers },
   };
 }
@@ -144,31 +156,41 @@ export function summarizeMonth(input: {
   prs: PullRequestFact[];
   ownedReposCreatedInMonth: number;
   newWorkLabel: string;
+  secondaryDivisions?: Division[];
+  reports?: number;
 }): MonthlyStats {
-  const login = input.login.toLowerCase();
   const label = input.newWorkLabel.toLowerCase();
+  const hasLabel = (pr: PullRequestFact, wanted: string) => pr.labels.some((name) => name.toLowerCase() === wanted);
+  const secondary: Partial<Record<Division, number>> = {};
+  for (const division of input.secondaryDivisions ?? []) {
+    secondary[division] = input.prs.filter((pr) => hasLabel(pr, `${DIVISION_LABEL_PREFIX}${division}`)).length;
+  }
+
   return {
     mergedPrs: input.prs.length,
     commits: input.prs.reduce((total, pr) => total + pr.commits, 0),
     newRepos: input.ownedReposCreatedInMonth,
-    newWorks: input.prs.filter((pr) => pr.labels.some((name) => name.toLowerCase() === label)).length,
+    newWorks: input.prs.filter((pr) => hasLabel(pr, label)).length,
+    reports: input.reports ?? 0,
+    secondary,
   };
 }
 
 export function meetsTarget(division: Division, stats: MonthlyStats, rules: ContributionRules): boolean {
   if (division === "builder") {
     const target = rules.builder;
-    return (
-      stats.mergedPrs >= target.mergedPrs &&
-      stats.commits >= target.commits &&
-      stats.newRepos >= target.newRepos
-    );
+    return stats.mergedPrs >= target.mergedPrs && stats.commits >= target.commits && stats.newRepos >= target.newRepos;
   }
-  const target = rules.creative;
-  return (
-    stats.mergedPrs >= target.mergedPrs &&
-    stats.newWorks >= target.newWorks
-  );
+  if (division === "cybersecurity") {
+    const target = rules.cybersecurity;
+    return stats.mergedPrs >= target.mergedPrs && (stats.reports ?? 0) >= target.reports;
+  }
+  return stats.newWorks >= rules.creative.newWorks;
+}
+
+/** Extra divisions where the member did fewer tasks than promised. Only ever a warning. */
+export function secondaryShortfalls(stats: MonthlyStats, secondaryDivisions: Division[], rules: ContributionRules): Division[] {
+  return secondaryDivisions.filter((division) => (stats.secondary?.[division] ?? 0) < rules.secondaryTasks);
 }
 
 export function nextStanding(
@@ -177,4 +199,22 @@ export function nextStanding(
 ): { standing: Standing; action: "none" | "warn" | "kick" | "recover" } {
   if (previous === "good") return met ? { standing: "good", action: "none" } : { standing: "warned", action: "warn" };
   return met ? { standing: "good", action: "recover" } : { standing: "warned", action: "kick" };
+}
+
+const isContributionDivision = (value: unknown): value is Division => value === "builder" || value === "creative" || value === "cybersecurity";
+
+/** The main division (it sets the target) and the extra ones the member took on. Unknown values fall back to builder. */
+export function contributionDivisions(row: { division?: string | null; divisions?: string[] | null }): { primary: Division; secondary: Division[] } {
+  const primary: Division = isContributionDivision(row.division) ? row.division : "builder";
+  const secondary = [...new Set((row.divisions ?? []).filter(isContributionDivision))].filter((division) => division !== primary);
+  return { primary, secondary };
+}
+
+/** A `monthly_contributions` row as stats. */
+export function statsFromRow(row: { merged_prs: number; commits: number; new_repos: number; new_works: number; reports?: number | null; secondary?: unknown }): MonthlyStats {
+  const secondary: Partial<Record<Division, number>> = {};
+  if (isRecord(row.secondary)) {
+    for (const [key, value] of Object.entries(row.secondary)) if (isContributionDivision(key) && typeof value === "number") secondary[key] = value;
+  }
+  return { mergedPrs: row.merged_prs, commits: row.commits, newRepos: row.new_repos, newWorks: row.new_works, reports: row.reports ?? 0, secondary };
 }

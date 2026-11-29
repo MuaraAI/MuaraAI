@@ -23,10 +23,12 @@ export function renderWarningEmail(input: {
           progress("Commit di PR ter-merge", stats.commits, rules.builder.commits),
           progress("Repo baru", stats.newRepos, rules.builder.newRepos),
         ]
-      : [
-          progress("PR ter-merge", stats.mergedPrs, rules.creative.mergedPrs),
-          progress("Karya baru", stats.newWorks, rules.creative.newWorks),
-        ];
+      : input.division === "cybersecurity"
+        ? [
+            progress("PR ter-merge", stats.mergedPrs, rules.cybersecurity.mergedPrs),
+            progress("Laporan keamanan", stats.reports ?? 0, rules.cybersecurity.reports),
+          ]
+        : [progress("Karya baru", stats.newWorks, rules.creative.newWorks)];
 
   return {
     subject: `Pengingat kontribusi ${label}`,

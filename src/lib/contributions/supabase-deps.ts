@@ -3,7 +3,7 @@ import { notifyMaintainers } from "@/lib/notify";
 import type { EngineDeps, EngineMember } from "./engine";
 import { renderKickEmail, renderWarningEmail, sendContributionEmail } from "./emails";
 import { fetchMergedPrs, fetchOrgReposCreatedInMonth, fetchRepoCreator, verifyGithubLogin, type GithubDeps } from "./github";
-import { DEFAULT_RULES, parseRules, type ContributionRules } from "./rules";
+import { DEFAULT_RULES, contributionDivisions, parseRules, type ContributionRules } from "./rules";
 
 const fail = (what: string): never => {
   // Never include provider messages: they can contain row data.
@@ -26,7 +26,7 @@ export function buildSupabaseDeps(client: PrivilegedClient, github: GithubDeps):
     async loadMembers() {
       const { data, error } = await client
         .from("members")
-        .select("id, github_username, full_name, email, division, membership_started_at, contribution_standing, streak")
+        .select("id, github_username, full_name, email, division, divisions, membership_started_at, contribution_standing, streak")
         .eq("registration_status", "approved")
         .eq("membership_status", "active")
         .eq("is_active", true);
@@ -37,7 +37,8 @@ export function buildSupabaseDeps(client: PrivilegedClient, github: GithubDeps):
           githubUsername: row.github_username ?? "",
           fullName: row.full_name ?? "",
           email: row.email ?? null,
-          division: row.division === "creative" ? "creative" : "builder",
+          division: contributionDivisions(row).primary,
+          secondaryDivisions: contributionDivisions(row).secondary,
           membershipStartedAt: row.membership_started_at ?? null,
           standing: row.contribution_standing === "warned" ? "warned" : "good",
           streak: typeof row.streak === "number" && row.streak > 0 ? row.streak : 0,
@@ -70,6 +71,8 @@ export function buildSupabaseDeps(client: PrivilegedClient, github: GithubDeps):
           commits: stats.commits,
           new_repos: stats.newRepos,
           new_works: stats.newWorks,
+          reports: stats.reports ?? 0,
+          secondary: stats.secondary ?? {},
           synced_at: new Date().toISOString(),
         },
         { onConflict: "member_id,month" }

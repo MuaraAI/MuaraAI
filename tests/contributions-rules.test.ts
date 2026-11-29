@@ -4,6 +4,8 @@ import {
   isGraceMonth,
   isValidTierMultipliers,
   meetsTarget,
+  secondaryShortfalls,
+  contributionDivisions,
   monthRange,
   monthStart,
   nextMonth,
@@ -40,7 +42,9 @@ describe("parseRules / serializeRules", () => {
     expect(parseRules("nope")).toEqual(DEFAULT_RULES);
     expect(DEFAULT_RULES.enforcement).toBe("dry_run");
     expect(DEFAULT_RULES.builder).toEqual({ mergedPrs: 10, commits: 50, newRepos: 1 });
-    expect(DEFAULT_RULES.creative).toEqual({ mergedPrs: 10, newWorks: 1 });
+    expect(DEFAULT_RULES.creative).toEqual({ newWorks: 2 });
+    expect(DEFAULT_RULES.cybersecurity).toEqual({ mergedPrs: 5, reports: 1 });
+    expect(DEFAULT_RULES.secondaryTasks).toBe(2);
   });
 
   it("reads the snake_case setting and repairs bad fields one by one", () => {
@@ -49,13 +53,17 @@ describe("parseRules / serializeRules", () => {
       org: "Other",
       new_work_label: "karya",
       builder: { merged_prs: -3, commits: "many", },
-      creative: { new_works: 2 },
+      creative: { new_works: 3 },
+      cybersecurity: { reports: "x", merged_prs: 7 },
+      secondary_tasks: 4,
     });
     expect(parsed.enforcement).toBe("dry_run");
     expect(parsed.org).toBe("Other");
     expect(parsed.newWorkLabel).toBe("karya");
     expect(parsed.builder).toEqual({ mergedPrs: 10, commits: 50, newRepos: 1 });
-    expect(parsed.creative).toEqual({ mergedPrs: 10, newWorks: 2 });
+    expect(parsed.creative).toEqual({ newWorks: 3 });
+    expect(parsed.cybersecurity).toEqual({ mergedPrs: 7, reports: 1 });
+    expect(parsed.secondaryTasks).toBe(4);
     expect(parseRules({ enforcement: "full" }).enforcement).toBe("full");
     expect(parseRules({ enforcement: "warn_only" }).enforcement).toBe("warn_only");
   });
@@ -129,7 +137,8 @@ describe("summarizeMonth", () => {
 
 describe("meetsTarget", () => {
   const builderFull = stats({ mergedPrs: 10, commits: 50, newRepos: 1 });
-  const creativeFull = stats({ mergedPrs: 10, newWorks: 1 });
+  const creativeFull = stats({ newWorks: 2 });
+  const cyberFull = stats({ mergedPrs: 5, reports: 1 });
 
   it("passes a builder exactly at the limits and fails when any metric is short", () => {
     expect(meetsTarget("builder", builderFull, DEFAULT_RULES)).toBe(true);
@@ -138,10 +147,41 @@ describe("meetsTarget", () => {
     }
   });
 
-  it("does not ask creatives for commits or new repos, but needs a new work", () => {
+  it("asks a creative only for new works", () => {
     expect(meetsTarget("creative", creativeFull, DEFAULT_RULES)).toBe(true);
-    expect(meetsTarget("creative", { ...creativeFull, newWorks: 0 }, DEFAULT_RULES)).toBe(false);
-    expect(meetsTarget("creative", { ...creativeFull, mergedPrs: 9 }, DEFAULT_RULES)).toBe(false);
+    expect(meetsTarget("creative", { ...creativeFull, newWorks: 1 }, DEFAULT_RULES)).toBe(false);
+    expect(meetsTarget("creative", stats({ mergedPrs: 0, commits: 0, newRepos: 0, newWorks: 2 }), DEFAULT_RULES)).toBe(true);
+  });
+
+  it("asks Cybersecurity for 5 PRs and one accepted report", () => {
+    expect(meetsTarget("cybersecurity", cyberFull, DEFAULT_RULES)).toBe(true);
+    expect(meetsTarget("cybersecurity", { ...cyberFull, mergedPrs: 4 }, DEFAULT_RULES)).toBe(false);
+    expect(meetsTarget("cybersecurity", { ...cyberFull, reports: 0 }, DEFAULT_RULES)).toBe(false);
+  });
+});
+
+describe("extra divisions", () => {
+  it("counts PRs labelled div:<division> for each extra division", () => {
+    const result = summarizeMonth({
+      login: "budi",
+      prs: [pr({ labels: ["div:creative"] }), pr({ labels: ["DIV:Creative"] }), pr({ labels: ["div:cybersecurity"] }), pr()],
+      ownedReposCreatedInMonth: 0,
+      newWorkLabel: "karya-baru",
+      secondaryDivisions: ["creative", "cybersecurity"],
+    });
+    expect(result.secondary).toEqual({ creative: 2, cybersecurity: 1 });
+  });
+
+  it("only reports the extra divisions that fall short, and never changes whether the target is met", () => {
+    const behind = stats({ mergedPrs: 10, commits: 50, newRepos: 1, secondary: { creative: 1, cybersecurity: 2 } });
+    expect(secondaryShortfalls(behind, ["creative", "cybersecurity"], DEFAULT_RULES)).toEqual(["creative"]);
+    expect(secondaryShortfalls(behind, [], DEFAULT_RULES)).toEqual([]);
+    expect(meetsTarget("builder", behind, DEFAULT_RULES)).toBe(true);
+  });
+
+  it("reads the primary and extra divisions from a member row", () => {
+    expect(contributionDivisions({ division: "creative", divisions: ["builder", "creative", "cybersecurity", "x"] })).toEqual({ primary: "creative", secondary: ["builder", "cybersecurity"] });
+    expect(contributionDivisions({ division: null, divisions: null })).toEqual({ primary: "builder", secondary: [] });
   });
 });
 

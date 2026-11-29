@@ -393,8 +393,10 @@ function validateContributionRules(data: ContributionRules): string | null {
     data.builder?.mergedPrs,
     data.builder?.commits,
     data.builder?.newRepos,
-    data.creative?.mergedPrs,
     data.creative?.newWorks,
+    data.cybersecurity?.mergedPrs,
+    data.cybersecurity?.reports,
+    data.secondaryTasks,
   ];
   if (!numbers.every(isRuleCount)) return `Nilai target harus bilangan bulat 0–${RULE_LIMIT}.`;
   return isValidTierMultipliers(data.tierMultipliers) ? null : "Pengali tier harus naik berurutan (lebih dari 1, maksimal 10).";

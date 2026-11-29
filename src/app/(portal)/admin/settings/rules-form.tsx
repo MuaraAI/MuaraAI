@@ -33,6 +33,8 @@ export default function RulesForm({ initial }: { initial: ContributionRules }) {
     setRules((current) => ({ ...current, builder: { ...current.builder, [key]: toNumber(value) } }));
   const setCreative = (key: keyof ContributionRules["creative"], value: string) =>
     setRules((current) => ({ ...current, creative: { ...current.creative, [key]: toNumber(value) } }));
+  const setCyber = (key: keyof ContributionRules["cybersecurity"], value: string) =>
+    setRules((current) => ({ ...current, cybersecurity: { ...current.cybersecurity, [key]: toNumber(value) } }));
 
   const setTier = (key: keyof ContributionRules["tierMultipliers"], value: string) =>
     setRules((current) => ({ ...current, tierMultipliers: { ...current.tierMultipliers, [key]: toNumber(value) } }));
@@ -106,8 +108,22 @@ export default function RulesForm({ initial }: { initial: ContributionRules }) {
       <fieldset className="space-y-3">
         <legend className="text-sm font-semibold text-foreground">Creative</legend>
         <div className="grid gap-4 sm:grid-cols-2">
-          <NumberField id="creative-mergedPrs" label="Creative: PR ter-merge" value={rules.creative.mergedPrs} onChange={(value) => setCreative("mergedPrs", value)} />
           <NumberField id="creative-newWorks" label="Creative: karya baru" value={rules.creative.newWorks} onChange={(value) => setCreative("newWorks", value)} />
+        </div>
+      </fieldset>
+
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-semibold text-foreground">Cybersecurity</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <NumberField id="cybersecurity-mergedPrs" label="Cybersecurity: PR ter-merge" value={rules.cybersecurity.mergedPrs} onChange={(value) => setCyber("mergedPrs", value)} />
+          <NumberField id="cybersecurity-reports" label="Cybersecurity: laporan keamanan" value={rules.cybersecurity.reports} onChange={(value) => setCyber("reports", value)} />
+        </div>
+      </fieldset>
+
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-semibold text-foreground">Divisi tambahan (opsional)</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <NumberField id="secondaryTasks" label="Tugas per bulan di tiap divisi tambahan" value={rules.secondaryTasks} onChange={(value) => setRules((current) => ({ ...current, secondaryTasks: toNumber(value) }))} />
         </div>
       </fieldset>
 
@@ -132,7 +148,7 @@ export default function RulesForm({ initial }: { initial: ContributionRules }) {
             </div>
           ))}
         </div>
-        <p className="text-xs text-secondary">Harus naik berurutan, lebih dari 1 dan maksimal 10. Berlaku untuk PR dan commit; repo baru dan karya baru cukup target dasar.</p>
+        <p className="text-xs text-secondary">Harus naik berurutan, lebih dari 1 dan maksimal 10. Berlaku untuk PR, commit, dan karya; repo baru dan laporan keamanan cukup target dasar.</p>
       </fieldset>
 
       {message && (

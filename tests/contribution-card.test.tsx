@@ -17,12 +17,23 @@ describe("ContributionCard", () => {
 
   it("asks a creative for a new work instead of commits", () => {
     render(
-      <ContributionCard division="creative" stats={{ ...stats, newWorks: 1, mergedPrs: 10 }} rules={DEFAULT_RULES} standing="good" month="2026-12-01" />
+      <ContributionCard division="creative" stats={{ ...stats, newWorks: 1 }} rules={DEFAULT_RULES} standing="good" month="2026-12-01" />
     );
 
     expect(screen.queryByText(/Commit/i)).toBeNull();
+    expect(screen.queryByText(/PR ter-merge/i)).toBeNull();
     expect(screen.getByText(/Karya baru/i)).toBeTruthy();
-    expect(screen.getByText("10/10")).toBeTruthy();
+    expect(screen.getByText("1/2")).toBeTruthy();
+  });
+
+  it("shows security reports for Cybersecurity and a reminder when an extra division is behind", () => {
+    render(
+      <ContributionCard division="cybersecurity" secondaryDivisions={["creative"]} stats={{ ...stats, mergedPrs: 5, reports: 1, secondary: { creative: 1 } }} rules={DEFAULT_RULES} standing="good" month="2026-12-01" />
+    );
+    expect(screen.getByText("Laporan keamanan")).toBeTruthy();
+    expect(screen.getByText("Tugas divisi: Creative")).toBeTruthy();
+    expect(screen.getByText("1/2")).toBeTruthy();
+    expect(screen.getByText(/hanya jadi pengingat/)).toBeTruthy();
   });
 
   it("shows the warning banner only when the member was warned", () => {

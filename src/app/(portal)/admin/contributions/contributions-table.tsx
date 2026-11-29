@@ -20,8 +20,8 @@ function progressText(row: ContributionRow, rules: ContributionRules): string {
     const t = rules.builder;
     return `PR ${stats.mergedPrs}/${t.mergedPrs} · Commit ${stats.commits}/${t.commits} · Repo baru ${stats.newRepos}/${t.newRepos}`;
   }
-  const t = rules.creative;
-  return `PR ${stats.mergedPrs}/${t.mergedPrs} · Karya baru ${stats.newWorks}/${t.newWorks}`;
+  if (row.division === "cybersecurity") return `PR ${stats.mergedPrs}/${rules.cybersecurity.mergedPrs} · Laporan ${stats.reports ?? 0}/${rules.cybersecurity.reports}`;
+  return `Karya baru ${stats.newWorks}/${rules.creative.newWorks}`;
 }
 
 function evaluationText(row: ContributionRow): string {

@@ -51,7 +51,8 @@ export default async function EnglishHomePage() {
     supabase ? (await supabase.from("community_settings").select("value").eq("key", key).maybeSingle()).data?.value : undefined;
   const [positionsValue, rulesValue] = await Promise.all([read(POSITIONS_SETTING_KEY), read("contribution_rules")]);
   const positions = parsePositions(positionsValue);
-  const { builder, creative } = parseRules(rulesValue);
+  const rules = parseRules(rulesValue);
+  const { builder, creative, cybersecurity } = rules;
 
   const { data: people } = supabase
     ? await supabase.from("members").select("hierarchy, roles").eq("registration_status", "approved").eq("is_active", true)
@@ -98,7 +99,7 @@ export default async function EnglishHomePage() {
 
       <Section tone="white">
         <SectionHeader eyebrow="Monthly target" title="What a month of contributing looks like." />
-        <div className="grid gap-8 md:grid-cols-2">
+        <div className="grid gap-8 md:grid-cols-3">
           <div>
             <h3 className="font-display text-xl font-bold text-foreground">Builder</h3>
             <p className="mt-2 text-sm leading-relaxed text-secondary">
@@ -109,13 +110,19 @@ export default async function EnglishHomePage() {
           <div>
             <h3 className="font-display text-xl font-bold text-foreground">Creative</h3>
             <p className="mt-2 text-sm leading-relaxed text-secondary">
-              {plural(creative.mergedPrs, "merged pull request", "merged pull requests")} and{" "}
-              {plural(creative.newWorks, "new work", "new works")}.
+              {plural(creative.newWorks, "new work", "new works")}, each a merged pull request labelled as new work.
+            </p>
+          </div>
+          <div>
+            <h3 className="font-display text-xl font-bold text-foreground">Cybersecurity</h3>
+            <p className="mt-2 text-sm leading-relaxed text-secondary">
+              {plural(cybersecurity.mergedPrs, "merged pull request", "merged pull requests")} and{" "}
+              {plural(cybersecurity.reports, "accepted security report", "accepted security reports")}. Serious findings go through the private report form, never a public pull request.
             </p>
           </div>
         </div>
         <p className="mt-8 max-w-2xl text-sm leading-relaxed text-secondary">
-          The maintainers set these numbers and may change them. Members who meet the target earn a recognition tier, with higher tiers for going well beyond it.
+          Taking an extra division is optional; if you do, plan on {rules.secondaryTasks} tasks there each month, and a miss only sends a reminder. The maintainers set these numbers and may change them. Members who meet the target earn a recognition tier, with higher tiers for going well beyond it.
         </p>
       </Section>
 

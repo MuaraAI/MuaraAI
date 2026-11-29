@@ -19,16 +19,19 @@ MuaraAI adalah komunitas terbuka untuk siapa saja yang mau belajar, membangun pr
 
 **Peran.** Maintainer, Head, Lead, Member.
 
-**Target bulanan.** Hanya pull request yang sudah di-merge dan di-approve oleh orang selain author yang dihitung, per bulan UTC.
+**Target bulanan.** Semua pull request yang sudah di-merge di repo org MuaraAI dihitung (tanpa syarat approve), per bulan tanggal 1 sampai akhir bulan waktu WIB. Divisi utama menentukan target.
 
 | Divisi | Target default |
 | --- | --- |
-| Builder | 10 PR ter-merge, 5 di antaranya di repo milik orang lain, 50 commit di dalam PR itu, 1 repo baru |
-| Creative | 10 PR ter-merge, 5 di antaranya di repo milik orang lain, 1 karya baru (PR berlabel `karya-baru`) |
+| Builder | 10 PR ter-merge, 50 commit di dalam PR itu, 1 repo baru |
+| Creative | 2 karya baru (PR berlabel `karya-baru`) |
+| Cybersecurity | 5 PR ter-merge, 1 laporan keamanan yang diterima maintainer (temuan serius wajib lewat form laporan privat di web, bukan PR publik) |
+
+Divisi tambahan bersifat opsional. Kalau diambil, ada 2 tugas per bulan di divisi itu (PR berlabel `div:creative` atau `div:cybersecurity`); kalau terlewat hanya jadi pengingat, tidak memengaruhi keanggotaan atau tier.
 
 Angka target, mode penegakan, dan pengali tier disimpan di pengaturan `contribution_rules` dan diedit maintainer di `/admin/settings`. Mode default `dry_run` hanya mencatat evaluasi; `warn_only` mengirim peringatan; `full` juga mengeluarkan anggota yang gagal dua bulan berturut-turut. Cron harian mengevaluasi bulan yang sudah selesai satu kali per anggota, dan data GitHub yang tidak lengkap menunda evaluasi, bukan menganggapnya gagal.
 
-**Tier.** Riak (target tercapai), Arus (×1.5), Pasang (×2), Samudra (×3), dihitung tiap bulan. Hanya pengakuan, tanpa hak istimewa, dan tampil di direktori anggota beserta streak bulan berturut-turut.
+**Tier.** Riak (target tercapai), Arus (×1.5), Pasang (×2), Samudra (×3), dihitung tiap bulan dari PR dan commit (Builder), PR (Cybersecurity), atau jumlah karya (Creative). Hanya pengakuan, tanpa hak istimewa, dan tampil di direktori anggota beserta streak bulan berturut-turut.
 
 **Sesi Discord.** Admin mengatur sesi mingguan di `/admin/sessions` (default Jumat 19:30 sampai 22:00 WIB). Anggota check-in di dashboard dengan kode yang diumumkan hanya di voice Discord. Kehadiran bersifat pribadi dan tidak memengaruhi target, peringatan, atau tier.
 
