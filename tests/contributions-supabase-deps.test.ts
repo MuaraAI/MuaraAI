@@ -23,14 +23,15 @@ function fakeClient(responses: Record<string, unknown> = {}) {
       ops.push({ table, op, args });
       return builder;
     };
-    for (const op of ["select", "eq", "update"]) builder[op] = record(op);
+    for (const op of ["select", "eq", "update", "gte", "lt"]) builder[op] = record(op);
     builder.upsert = (...args: unknown[]) => {
       ops.push({ table, op: "upsert", args });
       const result = { error: null, data: responses[`${table}.upserted`] ?? [] };
       return { then: (resolve: (value: unknown) => unknown) => resolve(result), select: async () => result };
     };
     builder.maybeSingle = async () => ({ data: responses[`${table}.one`] ?? null, error: null });
-    builder.then = (resolve: (value: unknown) => unknown) => resolve({ data: responses[`${table}.list`] ?? [], error: null });
+    builder.then = (resolve: (value: unknown) => unknown) =>
+      resolve({ data: responses[`${table}.list`] ?? [], error: responses[`${table}.error`] ?? null, count: responses[`${table}.count`] ?? 0 });
     return builder;
   };
   return { client: { from } as unknown as SupabaseClient, ops };
@@ -153,5 +154,21 @@ describe("buildSupabaseDeps", () => {
     await buildSupabaseDeps(client, github).setStanding("m1", "warned");
     const update = ops.find((op) => op.table === "members" && op.op === "update")!;
     expect(update.args[0]).toMatchObject({ contribution_standing: "warned" });
+  });
+
+  it("counts only accepted security reports filed inside the WIB month", async () => {
+    const { client, ops } = fakeClient({ "security_reports.count": 2 });
+    const count = await buildSupabaseDeps(client, github).fetchReports!("m1", "2026-11-01");
+
+    expect(count).toBe(2);
+    const calls = ops.filter((op) => op.table === "security_reports");
+    expect(calls.find((op) => op.op === "eq" && op.args[0] === "status")?.args).toEqual(["status", "accepted"]);
+    expect(calls.find((op) => op.op === "gte")?.args).toEqual(["created_at", "2026-10-31T17:00:00Z"]);
+    expect(calls.find((op) => op.op === "lt")?.args).toEqual(["created_at", "2026-11-30T17:00:00Z"]);
+  });
+
+  it("reports an unreadable count as unknown so the evaluation waits", async () => {
+    const { client } = fakeClient({ "security_reports.error": { message: "boom" } });
+    expect(await buildSupabaseDeps(client, github).fetchReports!("m1", "2026-11-01")).toBeNull();
   });
 });

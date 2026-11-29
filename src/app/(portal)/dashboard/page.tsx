@@ -165,6 +165,12 @@ export default async function DashboardProfilePage() {
       )}
 
       {contribution && (
+        <p className="text-sm text-secondary">
+          Menemukan celah keamanan? Laporkan secara privat lewat <Link href="/dashboard/security-report" className="font-semibold text-muara-ocean hover:underline">form laporan keamanan</Link>.
+        </p>
+      )}
+
+      {contribution && (
         <ContributionCard
           division={contributionDivisions(member).primary}
           secondaryDivisions={contributionDivisions(member).secondary}
