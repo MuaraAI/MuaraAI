@@ -3,7 +3,7 @@ import { notifyMaintainers } from "@/lib/notify";
 import type { EngineDeps, EngineMember } from "./engine";
 import { renderKickEmail, renderWarningEmail, sendContributionEmail } from "./emails";
 import { fetchMergedPrs, fetchOrgReposCreatedInMonth, fetchRepoCreator, verifyGithubLogin, type GithubDeps } from "./github";
-import { DEFAULT_RULES, contributionDivisions, parseRules, type ContributionRules } from "./rules";
+import { DEFAULT_RULES, contributionDivisions, monthRange, parseRules, type ContributionRules } from "./rules";
 
 const fail = (what: string): never => {
   // Never include provider messages: they can contain row data.
@@ -61,6 +61,18 @@ export function buildSupabaseDeps(client: PrivilegedClient, github: GithubDeps):
     fetchPrs: (login, month, org) => fetchMergedPrs(login, month, org, github),
     fetchRepoCreator: (repo, org) => fetchRepoCreator(repo, org, github),
     fetchOrgReposCreatedInMonth: (org, month) => fetchOrgReposCreatedInMonth(org, month, github),
+
+    async fetchReports(memberId, month) {
+      const { from, until } = monthRange(month);
+      const { count, error } = await client
+        .from("security_reports")
+        .select("id", { count: "exact", head: true })
+        .eq("reporter_id", memberId)
+        .eq("status", "accepted")
+        .gte("created_at", from)
+        .lt("created_at", until);
+      return error ? null : count ?? 0;
+    },
 
     async saveStats(memberId, month, stats) {
       const { error } = await client.from("monthly_contributions").upsert(
