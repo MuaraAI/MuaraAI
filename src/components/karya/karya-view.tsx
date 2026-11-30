@@ -1,58 +1,48 @@
 import React from "react";
 import Link from "next/link";
-import { fetchOrgRepos } from "@/lib/github-repos";
 import { GITHUB_ORG_URL } from "@/lib/constants";
-import { communityContent, hiddenRepoNames } from "@/lib/community-content";
+import { toView, type ShowcaseView } from "@/lib/showcase";
+import { loadPublishedShowcase } from "@/lib/showcase-public";
 import { PageHeader } from "@/components/ui/section";
 import Icon from "@/components/ui/icon";
 import { normalizeLocale, type Locale } from "@/lib/locale";
 
-const GITHUB_ORG = GITHUB_ORG_URL.split("/").pop() ?? "MuaraAI";
+const CREATIVE_REPO_URL = `${GITHUB_ORG_URL}/creative-assets`;
 
 const COPY = {
   id: {
     title: "Karya",
-    description: "Hasil kerja anggota dan komunitas MuaraAI. Semuanya open source: pakai, pelajari, atau ikut kembangkan lewat pull request.",
+    description: "Hasil karya anggota divisi Creative: desain, video, tulisan, dan ide. Dipilih dan ditayangkan oleh maintainer.",
     mainProjects: "Lihat project utama",
     mainProjectsHref: "/projects",
-    failed: "Daftar karya belum bisa dimuat sekarang. Kamu tetap bisa melihatnya langsung di GitHub.",
-    empty: "Belum ada karya lain.",
-    noDescription: "Belum ada deskripsi.",
-    stars: (n: number) => `${n} bintang`,
-    updated: (date: string) => `Diperbarui ${date}`,
+    failed: "Daftar karya belum bisa dimuat sekarang. Coba lagi sebentar lagi.",
+    empty: "Belum ada karya yang ditayangkan.",
+    by: (name: string) => `oleh ${name}`,
+    open: "Lihat karya",
     ownTitle: "Punya karya sendiri?",
-    ownText: "Buka pull request ke repo org atau usulkan repo baru. Karya yang sudah di-merge dihitung sebagai kontribusimu.",
+    ownText: "Kirim lewat pull request berlabel karya-baru ke repo creative-assets. Karya yang sudah di-merge dihitung sebagai kontribusimu, dan maintainer memilih mana yang tayang di sini.",
     github: "Buka di GitHub",
-    dateLocale: "id-ID",
   },
   en: {
     title: "Works",
-    description: "What members and the community have made. Everything is open source: use it, learn from it, or help build it with a pull request.",
+    description: "Work from the Creative division: design, video, writing, and ideas. Picked and published by the maintainers.",
     mainProjects: "See the main projects",
     mainProjectsHref: "/en",
-    failed: "The list of works cannot be loaded right now. You can still see it on GitHub.",
-    empty: "No other works yet.",
-    noDescription: "No description yet.",
-    stars: (n: number) => `${n} ${n === 1 ? "star" : "stars"}`,
-    updated: (date: string) => `Updated ${date}`,
+    failed: "The list of works cannot be loaded right now. Please try again in a moment.",
+    empty: "No works have been published yet.",
+    by: (name: string) => `by ${name}`,
+    open: "View work",
     ownTitle: "Have your own work?",
-    ownText: "Open a pull request to an org repo or propose a new one. Work that is merged counts toward your contribution.",
+    ownText: "Send it as a pull request labelled karya-baru to the creative-assets repo. Merged work counts toward your contribution, and the maintainers choose what is published here.",
     github: "Open on GitHub",
-    dateLocale: "en-GB",
   },
 } as const;
 
-/** The Works page body, shared by /karya (Indonesian) and /en/karya (English). */
+/** The Works page body, shared by /karya (Indonesian) and /en/karya (English). Only works a maintainer published are shown. */
 export default async function KaryaView({ locale }: { locale: Locale }) {
-  const lang = normalizeLocale(locale);
-  const t = COPY[lang];
-  const dateFormat = new Intl.DateTimeFormat(t.dateLocale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-
-  const { repos, ok } = await fetchOrgRepos(GITHUB_ORG, { token: process.env.GITHUB_ORG_TOKEN });
-  // The products have their own page; the org profile and unreleased repos stay out of the list.
-  const featured = new Set(communityContent.products.map((product) => product.repo.toLowerCase()));
-  const hidden = new Set(hiddenRepoNames.map((name) => name.toLowerCase()));
-  const works = repos.filter((repo) => !hidden.has(repo.name.toLowerCase()) && !featured.has(repo.url.toLowerCase()));
+  const t = COPY[normalizeLocale(locale)];
+  const { rows, ok } = await loadPublishedShowcase("karya");
+  const works = rows.map((row) => toView(row)).filter((view): view is ShowcaseView => view !== null);
 
   return (
     <div className="mx-auto max-w-[100rem] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
@@ -69,28 +59,29 @@ export default async function KaryaView({ locale }: { locale: Locale }) {
       />
 
       {!ok ? (
-        <p role="alert" className="text-sm text-secondary">
-          {t.failed}
-        </p>
+        <p role="alert" className="text-sm text-secondary">{t.failed}</p>
       ) : works.length === 0 ? (
         <p className="text-sm text-secondary">{t.empty}</p>
       ) : (
         <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {works.map((repo) => (
-            <li key={repo.name} className="px-card flex flex-col justify-between bg-white p-5">
-              <div>
-                <h2 className="font-display text-base font-semibold text-foreground">
-                  <a href={repo.url} target="_blank" rel="noopener noreferrer" className="hover:text-muara-ocean hover:underline">
-                    {repo.name}
-                  </a>
-                </h2>
-                <p className="mt-2 text-sm text-secondary">{repo.description || t.noDescription}</p>
+          {works.map((work) => (
+            <li key={work.id} className="px-card flex flex-col bg-white">
+              {work.imageUrl ? (
+                // Admin-chosen https image from any host, so next/image's allow-list does not apply.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={work.imageUrl} alt={work.title} loading="lazy" className="aspect-[16/10] w-full border-b-2 border-[#163A55] object-cover" />
+              ) : null}
+              <div className="flex flex-1 flex-col justify-between p-5">
+                <div>
+                  <h2 className="font-display text-base font-semibold text-foreground">{work.title}</h2>
+                  {work.creator ? <p className="mt-1 text-xs text-secondary">{t.by(work.creator)}</p> : null}
+                  {work.description ? <p className="mt-2 text-sm text-secondary">{work.description}</p> : null}
+                </div>
+                <a href={work.url} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex w-fit items-center gap-1.5 font-mono text-xs font-bold text-muara-ocean hover:text-foreground">
+                  <Icon name="open_in_new" className="h-4 w-4" />
+                  <span>{t.open}</span>
+                </a>
               </div>
-              <p className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-secondary">
-                {repo.language ? <span className="font-mono">{repo.language}</span> : null}
-                {repo.stars > 0 ? <span>{t.stars(repo.stars)}</span> : null}
-                {repo.pushedAt ? <span>{t.updated(dateFormat.format(new Date(repo.pushedAt)))}</span> : null}
-              </p>
             </li>
           ))}
         </ul>
@@ -101,7 +92,7 @@ export default async function KaryaView({ locale }: { locale: Locale }) {
           <h2 className="font-display text-base font-bold text-foreground">{t.ownTitle}</h2>
           <p className="mt-1 max-w-xl text-sm text-secondary">{t.ownText}</p>
         </div>
-        <a href={GITHUB_ORG_URL} target="_blank" rel="noopener noreferrer" className="px-btn inline-flex w-fit shrink-0 items-center gap-2 px-5 py-2.5 text-xs font-bold">
+        <a href={CREATIVE_REPO_URL} target="_blank" rel="noopener noreferrer" className="px-btn inline-flex w-fit shrink-0 items-center gap-2 px-5 py-2.5 text-xs font-bold">
           <Icon name="github" className="h-4 w-4" />
           <span>{t.github}</span>
         </a>
