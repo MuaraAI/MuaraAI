@@ -93,42 +93,43 @@ export async function submitProofOfWork(data: PoWInput, language?: unknown) {
   const joinReason = data.joinReason.trim();
   const telegram = normalizeTelegram(data.telegramUsername);
 
-  // Insert or update pending profile in public.members
-  const { error: dbError } = await supabase.from("members").upsert(
-    {
-      id: user.id,
-      email: user.email || null,
-      full_name: data.fullName.trim(),
-      avatar_url: avatarUrl,
-      campus: institution,
-      affiliation: data.affiliation,
-      phone_wa: data.phoneWa.trim(),
-      telegram_username: telegram,
-      join_reason: joinReason,
-      bio: data.toolchainNarrative.trim(),
-      hierarchy: "member",
-      sub_hierarchy: `member-${data.division}`,
-      division: data.division,
-      track: data.track,
-      secondary_division: data.secondaryDivision || null,
-      secondary_track: data.secondaryDivision ? data.secondaryTrack ?? null : null,
-      github_username: githubUsername,
-      github_url: `https://github.com/${githubUsername}`,
-      portfolio_url: data.portfolioUrl.trim(),
-      website_url: data.websiteUrl?.trim() || null,
-      linkedin_url: data.linkedinUrl?.trim() || null,
-      instagram_url: socialUrl(data.instagramUrl, "https://instagram.com/"),
-      threads_url: socialUrl(data.threadsUrl, "https://threads.net/@"),
-      x_url: socialUrl(data.xUrl, "https://x.com/"),
-      registration_status: "pending",
-      rejection_reason: null,
-      reviewed_by: null,
-      reviewed_at: null,
-      is_active: true,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "id" }
-  );
+  // Insert or update the pending profile in public.members.
+  // Deliberately not an upsert: ON CONFLICT DO UPDATE needs SELECT on every column it writes, and the private
+  // columns (email, phone, join_reason, bio, ...) are not selectable by the user client.
+  const profile = {
+    email: user.email || null,
+    full_name: data.fullName.trim(),
+    avatar_url: avatarUrl,
+    campus: institution,
+    affiliation: data.affiliation,
+    phone_wa: data.phoneWa.trim(),
+    telegram_username: telegram,
+    join_reason: joinReason,
+    bio: data.toolchainNarrative.trim(),
+    hierarchy: "member",
+    sub_hierarchy: `member-${data.division}`,
+    division: data.division,
+    track: data.track,
+    secondary_division: data.secondaryDivision || null,
+    secondary_track: data.secondaryDivision ? data.secondaryTrack ?? null : null,
+    github_username: githubUsername,
+    github_url: `https://github.com/${githubUsername}`,
+    portfolio_url: data.portfolioUrl.trim(),
+    website_url: data.websiteUrl?.trim() || null,
+    linkedin_url: data.linkedinUrl?.trim() || null,
+    instagram_url: socialUrl(data.instagramUrl, "https://instagram.com/"),
+    threads_url: socialUrl(data.threadsUrl, "https://threads.net/@"),
+    x_url: socialUrl(data.xUrl, "https://x.com/"),
+    registration_status: "pending",
+    rejection_reason: null,
+    reviewed_by: null,
+    reviewed_at: null,
+    is_active: true,
+    updated_at: new Date().toISOString(),
+  };
+  const { error: dbError } = existing
+    ? await supabase.from("members").update(profile).eq("id", user.id)
+    : await supabase.from("members").insert({ id: user.id, ...profile });
 
   if (dbError) {
     console.error("[pow:submitProofOfWork]", dbError.message);
