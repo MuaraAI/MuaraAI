@@ -2,7 +2,7 @@ import type { Locale } from "@/lib/locale";
 import { DATE_LOCALE } from "@/lib/portal-copy";
 
 export type Division = "builder" | "creative" | "cybersecurity";
-export const DIVISION_LABEL_PREFIX = "div:";
+const DIVISION_LABEL_PREFIX = "div:";
 export type Enforcement = "dry_run" | "warn_only" | "full";
 export type Standing = "good" | "warned";
 
