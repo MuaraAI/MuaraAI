@@ -50,7 +50,7 @@ describe("fetchMergedPrs", () => {
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer tok");
     expect((init.headers as Record<string, string>)["User-Agent"]).toBe("MuaraAI-Portal");
     const { variables } = JSON.parse(init.body as string);
-    expect(variables.q).toBe("org:MuaraAI is:pr is:merged author:budi merged:2026-10-31T17:00:00Z..2026-11-30T16:59:59Z");
+    expect(variables.q).toBe("org:MuaraAI is:public is:pr is:merged author:budi merged:2026-10-31T17:00:00Z..2026-11-30T16:59:59Z");
   });
 
   it("does not ask for reviews: approval by someone else is not required", async () => {

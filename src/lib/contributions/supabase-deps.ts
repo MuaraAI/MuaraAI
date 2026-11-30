@@ -2,8 +2,8 @@ import type { PrivilegedClient } from "@/lib/supabase/admin";
 import { notifyMaintainers } from "@/lib/notify";
 import type { EngineDeps, EngineMember } from "./engine";
 import { renderKickEmail, renderWarningEmail, sendContributionEmail } from "./emails";
-import { fetchMergedPrs, fetchOrgReposCreatedInMonth, fetchRepoCreator, verifyGithubLogin, type GithubDeps } from "./github";
-import { DEFAULT_RULES, contributionDivisions, monthRange, parseRules, type ContributionRules } from "./rules";
+import { fetchAcceptedReports, fetchMergedPrs, fetchOrgReposCreatedInMonth, fetchRepoCreator, verifyGithubLogin, type GithubDeps } from "./github";
+import { DEFAULT_RULES, contributionDivisions, parseRules, type ContributionRules } from "./rules";
 
 const fail = (what: string): never => {
   // Never include provider messages: they can contain row data.
@@ -13,6 +13,8 @@ const fail = (what: string): never => {
 /** Wires the engine to Supabase. The client must be the service-role client: it bypasses RLS. */
 export function buildSupabaseDeps(client: PrivilegedClient, github: GithubDeps): EngineDeps {
   let rules: ContributionRules = DEFAULT_RULES;
+  // One org-wide advisory read per month, shared by every Cybersecurity member in the run.
+  const reportsByMonth = new Map<string, ReturnType<typeof fetchAcceptedReports>>();
 
   return {
     now: () => new Date(),
@@ -62,16 +64,11 @@ export function buildSupabaseDeps(client: PrivilegedClient, github: GithubDeps):
     fetchRepoCreator: (repo, org) => fetchRepoCreator(repo, org, github),
     fetchOrgReposCreatedInMonth: (org, month) => fetchOrgReposCreatedInMonth(org, month, github),
 
-    async fetchReports(memberId, month) {
-      const { from, until } = monthRange(month);
-      const { count, error } = await client
-        .from("security_reports")
-        .select("id", { count: "exact", head: true })
-        .eq("reporter_id", memberId)
-        .eq("status", "accepted")
-        .gte("created_at", from)
-        .lt("created_at", until);
-      return error ? null : count ?? 0;
+    async fetchReports(login, month, org) {
+      let pending = reportsByMonth.get(month);
+      if (!pending) reportsByMonth.set(month, (pending = fetchAcceptedReports(org, month, github)));
+      const counts = await pending;
+      return counts ? counts.get(login.toLowerCase()) ?? 0 : null;
     },
 
     async saveStats(memberId, month, stats) {

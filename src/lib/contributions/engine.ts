@@ -38,8 +38,8 @@ export interface EngineDeps {
   fetchPrs(login: string, month: string, org: string): ReturnType<typeof fetchMergedPrs>;
   fetchRepoCreator(repo: string, org: string): ReturnType<typeof fetchRepoCreator>;
   fetchOrgReposCreatedInMonth(org: string, month: string): ReturnType<typeof fetchOrgReposCreatedInMonth>;
-  /** Accepted security reports of a member in a month. Without it, Cybersecurity evaluations wait. */
-  fetchReports?(memberId: string, month: string): Promise<number | null>;
+  /** Accepted private vulnerability reports (GitHub advisories) of a login in a month. Without it, Cybersecurity evaluations wait. */
+  fetchReports?(login: string, month: string, org: string): Promise<number | null>;
   saveStats(memberId: string, month: string, stats: MonthlyStats): Promise<void>;
   hasEvaluation(memberId: string, month: string): Promise<boolean>;
   /** Resolves true only when this call inserted the row (false when a concurrent run already did). */
@@ -141,7 +141,7 @@ export async function runContributionSync(
     let reports = 0;
     let reportsComplete = true;
     if (member.division === "cybersecurity" && deps.fetchReports) {
-      const count = await deps.fetchReports(member.id, month);
+      const count = await deps.fetchReports(member.githubUsername, month, rules.org);
       if (count === null) reportsComplete = false;
       else reports = count;
     }

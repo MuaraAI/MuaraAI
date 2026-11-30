@@ -25,7 +25,9 @@ MuaraAI adalah komunitas terbuka untuk siapa saja yang mau belajar, membangun pr
 | --- | --- |
 | Builder | 10 PR ter-merge, 50 commit di dalam PR itu, 1 repo baru |
 | Creative | 2 karya baru (PR berlabel `karya-baru`) |
-| Cybersecurity | 5 PR ter-merge, 1 laporan keamanan yang diterima maintainer (temuan serius wajib lewat form laporan privat di web, bukan PR publik) |
+| Cybersecurity | 5 PR ter-merge, 1 laporan keamanan yang diterima maintainer (temuan serius wajib lewat GitHub Private Vulnerability Reporting di repo terkait, bukan PR publik) |
+
+Yang dihitung hanya repo **publik** di org MuaraAI (PR dan repo baru); repo privat belum dihitung.
 
 Divisi tambahan bersifat opsional. Kalau diambil, ada 2 tugas per bulan di divisi itu (PR berlabel `div:creative` atau `div:cybersecurity`); kalau terlewat hanya jadi pengingat, tidak memengaruhi keanggotaan atau tier.
 

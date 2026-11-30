@@ -98,7 +98,8 @@ export async function fetchMergedPrs(
   const { from, until } = monthRange(month);
   // The search range is inclusive on both ends, so stop one second before the next month starts.
   const last = new Date(Date.parse(until) - 1000).toISOString().replace(".000Z", "Z");
-  const q = `org:${org} is:pr is:merged author:${login} merged:${from}..${last}`;
+  // ponytail: public repos only for now; private repos are not counted until the token and the rule cover them.
+  const q = `org:${org} is:public is:pr is:merged author:${login} merged:${from}..${last}`;
   const prs: PullRequestFact[] = [];
   let after: string | null = null;
 
@@ -177,7 +178,7 @@ interface SearchData {
 
 const REPOS_QUERY = `query($org: String!, $after: String) {
   organization(login: $org) {
-    repositories(first: 100, after: $after, orderBy: { field: CREATED_AT, direction: DESC }) {
+    repositories(first: 100, after: $after, privacy: PUBLIC, orderBy: { field: CREATED_AT, direction: DESC }) {
       pageInfo { hasNextPage endCursor }
       nodes { name createdAt }
     }
@@ -210,4 +211,36 @@ export async function fetchOrgReposCreatedInMonth(
   }
 
   return { repos, ok: false };
+}
+
+interface AdvisoryNode {
+  created_at?: string;
+  submission?: { accepted?: boolean } | null;
+  credits?: { login?: string; type?: string }[] | null;
+}
+
+/**
+ * Accepted private vulnerability reports per reporter login (lowercase) in `month`, or null when GitHub
+ * could not be read in full. Needs a token that can read the org's repository security advisories.
+ */
+export async function fetchAcceptedReports(org: string, month: string, deps: GithubDeps): Promise<Map<string, number> | null> {
+  if (!deps.token || !NAME_PATTERN.test(org) || !MONTH_PATTERN.test(month)) return null;
+
+  const { from, until } = monthRange(month);
+  const counts = new Map<string, number>();
+
+  for (let page = 1; page <= MAX_PAGES; page += 1) {
+    const response = await rest(`/orgs/${org}/security-advisories?per_page=100&sort=created&direction=desc&page=${page}`, deps);
+    if (!response) return null;
+    const nodes = (await response.json()) as AdvisoryNode[];
+
+    for (const node of nodes) {
+      if (!node.created_at || node.created_at < from || node.created_at >= until || !node.submission?.accepted) continue;
+      const reporters = new Set((node.credits ?? []).filter((credit) => credit.type === "reporter" && credit.login).map((credit) => credit.login!.toLowerCase()));
+      for (const login of reporters) counts.set(login, (counts.get(login) ?? 0) + 1);
+    }
+    const oldest = nodes[nodes.length - 1]?.created_at;
+    if (nodes.length < 100 || (oldest && oldest < from)) return counts;
+  }
+  return null;
 }
