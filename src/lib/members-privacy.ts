@@ -12,6 +12,7 @@ export const PRIVATE_MEMBER_COLUMNS = [
   "exit_reason",
   "reviewed_by",
   "discord_username",
+  "discord_id",
   "contribution_standing",
 ] as const;
 

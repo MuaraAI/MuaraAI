@@ -11,6 +11,8 @@ import { desiredTeams, planTeamSync, type SyncPlan } from "@/lib/github-teams";
 import { addTeamMember, createTeam, fetchOrgTeams, removeTeamMember } from "@/lib/github-org";
 import { isValidTierMultipliers, serializeRules, type ContributionRules } from "@/lib/contributions/rules";
 import { runContributionSync } from "@/lib/contributions/engine";
+import { discordConfigured } from "@/lib/discord-api";
+import { syncMemberDiscordRoles } from "@/lib/discord-sync";
 import { buildSupabaseDeps } from "@/lib/contributions/supabase-deps";
 import { Resend } from "resend";
 
@@ -37,6 +39,17 @@ async function assertMaintainer() {
 
 // Never surface raw DB/provider error strings to the client; log details server-side.
 const GENERIC_ERROR = "Terjadi kesalahan pada server. Silakan coba lagi.";
+
+/** Best effort: give one member their Discord roles after approval or a role change. Never fails the action. */
+async function syncDiscordFor(memberId: string) {
+  const deps = { token: process.env.DISCORD_BOT_TOKEN, guildId: process.env.DISCORD_GUILD_ID };
+  if (!discordConfigured(deps)) return;
+  try {
+    await syncMemberDiscordRoles(await createPrivilegedClient(), deps, memberId);
+  } catch (error) {
+    console.error("[admin:discordSync]", error instanceof Error ? error.message : "unknown error");
+  }
+}
 
 // 1. Approve applicant & invite to GitHub Org
 export async function approveApplicant(memberId: string) {
@@ -100,6 +113,8 @@ export async function approveApplicant(memberId: string) {
       console.error("GitHub Org invite failed:", e);
     }
   }
+
+  await syncDiscordFor(memberId);
 
   // Send congratulations email via Resend if email exists
   const resendApiKey = process.env.RESEND_API_KEY;
@@ -258,6 +273,7 @@ export async function setMemberRole(memberId: string, input: unknown) {
     console.error("[admin:setMemberRole]", error.message);
     return { success: false, error: GENERIC_ERROR };
   }
+  await syncDiscordFor(memberId);
   return { success: true };
 }
 

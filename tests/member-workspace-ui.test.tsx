@@ -59,7 +59,7 @@ vi.mock("@/lib/supabase/admin", async () => {
 
 describe("member workspace dashboard", () => {
   it("leads with status and next action instead of a raw profile heading", async () => {
-    render(await DashboardProfilePage());
+    render(await DashboardProfilePage({ searchParams: Promise.resolve({}) }));
 
     expect(screen.getByText("Status membership", { exact: true })).toBeTruthy();
     expect(screen.getByText(/Aktif sejak/i)).toBeTruthy();
@@ -83,7 +83,7 @@ describe("member workspace dashboard", () => {
   it("renders the whole dashboard in English, with English dates and links that stay on the English site", async () => {
     requestLocale = "en";
     try {
-      const { container } = render(await DashboardProfilePage());
+      const { container } = render(await DashboardProfilePage({ searchParams: Promise.resolve({}) }));
       expect(screen.getByText("Membership status")).toBeTruthy();
       expect(screen.getByText(/Active since/)).toBeTruthy();
       expect(screen.getByRole("link", { name: "Request to Leave" })).toBeTruthy();
@@ -119,7 +119,7 @@ describe("member workspace dashboard", () => {
       }),
     } as any);
 
-    render(await DashboardProfilePage());
+    render(await DashboardProfilePage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Pendaftaran Belum Diterima")).toBeTruthy();
     expect(screen.getByText(/Portofolio belum memiliki proyek live demo/i)).toBeTruthy();
     expect(screen.getByRole("link", { name: /Ajukan Ulang Pendaftaran/i })).toBeTruthy();

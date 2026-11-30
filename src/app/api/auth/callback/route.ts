@@ -1,8 +1,28 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { LOCALE_COOKIE } from "@/lib/locale";
+import type { User } from "@supabase/supabase-js";
+import { createPrivilegedClient } from "@/lib/supabase/admin";
+import { discordIdentityOf, recordDiscordIdentity } from "@/lib/discord-link";
+import { syncMemberDiscordRoles } from "@/lib/discord-sync";
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
+
+/** After "Connect Discord": remember the Discord account on the member and give them their roles now. Never fails the sign-in. */
+async function linkDiscord(user: User): Promise<"linked" | "conflict" | null> {
+  if (!discordIdentityOf(user)) return null;
+  try {
+    const client = await createPrivilegedClient();
+    const outcome = await recordDiscordIdentity(client, user);
+    if (outcome === "linked") {
+      await syncMemberDiscordRoles(client, { token: process.env.DISCORD_BOT_TOKEN, guildId: process.env.DISCORD_GUILD_ID }, user.id);
+    }
+    return outcome === "linked" || outcome === "conflict" ? outcome : null;
+  } catch (error) {
+    console.error("[auth:linkDiscord]", error instanceof Error ? error.message : "unknown error");
+    return null;
+  }
+}
 
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
@@ -27,6 +47,14 @@ export async function GET(request: Request) {
       } = await supabase.auth.getUser();
 
       if (user) {
+        // Only GitHub signs people in. Discord is linked to an existing GitHub account and is never a way in on its own.
+        const provider = user.app_metadata?.provider;
+        if (typeof provider === "string" && provider !== "github") {
+          await supabase.auth.signOut();
+          return redirectTo("/login?error=oauth_failed");
+        }
+        const discord = await linkDiscord(user);
+
         // Check member profile
         const { data: member } = await supabase
           .from("members")
@@ -38,7 +66,7 @@ export async function GET(request: Request) {
           // Every existing member, including pending and rejected users, enters
           // the dashboard. The dashboard renders the correct locked/status UI.
           const target = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
-          return redirectTo(target);
+          return redirectTo(discord ? `/dashboard?discord=${discord}` : target);
         }
 
         // A GitHub account without a member profile has just signed in: it applies for membership inside the dashboard.

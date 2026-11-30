@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const upsertMock = vi.fn();
+const insertMock = vi.fn();
 const notifyMock = vi.fn();
 let settings: Record<string, unknown> = {};
 let signedIn = true;
@@ -28,7 +28,7 @@ vi.mock("@/lib/supabase/server", () => ({
       }
       return {
         select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }),
-        upsert: upsertMock,
+        insert: insertMock,
       };
     },
   }),
@@ -53,7 +53,7 @@ const input: PoWInput = {
 };
 
 beforeEach(() => {
-  upsertMock.mockReset().mockResolvedValue({ error: null });
+  insertMock.mockReset().mockResolvedValue({ error: null });
   notifyMock.mockReset().mockResolvedValue({});
   signedIn = true;
   settings = {
@@ -72,7 +72,7 @@ describe("submitProofOfWork in English", () => {
     expect(await submitProofOfWork(input, "en")).toEqual({ success: false, error: "Registration is currently unavailable." });
     signedIn = false;
     expect(await submitProofOfWork(input, "en")).toEqual({ success: false, error: "No session found. Please sign in with GitHub again." });
-    expect(upsertMock).not.toHaveBeenCalled();
+    expect(insertMock).not.toHaveBeenCalled();
   });
 
   it("falls back to Indonesian for a language the client invents", async () => {
@@ -83,8 +83,8 @@ describe("submitProofOfWork in English", () => {
 
   it("saves the application the same way whatever the language", async () => {
     expect(await submitProofOfWork(input, "en")).toEqual({ success: true });
-    expect(upsertMock).toHaveBeenCalledTimes(1);
-    expect(upsertMock.mock.calls[0][0]).toMatchObject({ id: "u1", full_name: "Budi Santoso", registration_status: "pending" });
+    expect(insertMock).toHaveBeenCalledTimes(1);
+    expect(insertMock.mock.calls[0][0]).toMatchObject({ id: "u1", full_name: "Budi Santoso", registration_status: "pending" });
   });
 
   it("keeps maintainer alerts in Indonesian", async () => {
