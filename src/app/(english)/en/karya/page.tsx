@@ -5,7 +5,7 @@ export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Works | MuaraAI",
-  description: "What MuaraAI members and the community have made: public repos on GitHub that you can use, learn from and help build.",
+  description: "Work from the MuaraAI Creative division: design, video, writing and ideas, curated by the maintainers.",
   alternates: {
     canonical: "https://muaraai.com/en/karya",
     languages: { id: "https://muaraai.com/karya", en: "https://muaraai.com/en/karya", "x-default": "https://muaraai.com/karya" },

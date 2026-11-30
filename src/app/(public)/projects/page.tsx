@@ -3,15 +3,22 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GITHUB_ORG_URL } from "@/lib/constants";
 import ProductList from "@/components/landing/product-list";
+import CommunityRepos from "@/components/showcase/community-repos";
 import { PageHeader } from "@/components/ui/section";
 import Icon from "@/components/ui/icon";
+
+// Stars and the approved repos are refreshed every few minutes.
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Project | MuaraAI",
   description: "Produk komunitas MuaraAI: Mira, FluxCode, dan yang segera hadir.",
 };
 
-export default function ProjectsPage() {
+export default async function ProjectsPage() {
+  // Called like a function (not as <CommunityRepos />) so the async server component also renders in tests.
+  const communityRepos = await CommunityRepos({ locale: "id" });
+
   return (
     <div className="mx-auto max-w-[100rem] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
       <PageHeader
@@ -28,10 +35,12 @@ export default function ProjectsPage() {
 
       <ProductList />
 
+      {communityRepos}
+
       <p className="mt-10 text-sm text-secondary">
-        Mencari yang lain?{" "}
+        Mencari karya kreatif?{" "}
         <Link href="/karya" className="font-semibold text-muara-ocean hover:underline">
-          Lihat karya lainnya dari komunitas
+          Lihat karya Creative dari komunitas
         </Link>
         .
       </p>

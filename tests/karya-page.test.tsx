@@ -2,90 +2,81 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import React from "react";
 
-const fetchMock = vi.fn();
-vi.mock("@/lib/github-repos", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../src/lib/github-repos")>()),
-  fetchOrgRepos: (...args: unknown[]) => fetchMock(...args),
-}));
+const loadMock = vi.fn<(...args: unknown[]) => Promise<unknown>>();
+vi.mock("@/lib/showcase-public", () => ({ loadPublishedShowcase: (...args: unknown[]) => loadMock(...args) }));
 
 import KaryaPage, { metadata as idMeta } from "../src/app/(public)/karya/page";
 import EnglishKaryaPage, { metadata as enMeta } from "../src/app/(english)/en/karya/page";
 
-const repo = (name: string, over: Record<string, unknown> = {}) => ({
-  name,
-  description: `Deskripsi ${name}`,
-  url: `https://github.com/MuaraAI/${name}`,
-  language: "TypeScript",
-  stars: 3,
-  pushedAt: "2026-11-20T10:00:00Z",
-  ...over,
+const karya = (id: string, over: Record<string, unknown> = {}) => ({
+  id, kind: "karya", source: "manual", status: "published", repo_name: null, repo_url: null, gh_description: null, gh_topics: [], gh_homepage: null, gh_language: null,
+  gh_stars: 0, gh_pushed_at: null, gh_missing: false, gh_synced_at: null, title: `Karya ${id}`, description: `Deskripsi ${id}`, link_url: `https://behance.net/${id}`,
+  image_url: null, creator_name: "Sari", featured: false, sort_order: 0, ...over,
 });
 
-beforeEach(() => fetchMock.mockReset());
+beforeEach(() => loadMock.mockReset());
 
 describe("Karya page", () => {
-  it("lists the community's other work from the org, without the products, the org profile or unreleased repos", async () => {
-    fetchMock.mockResolvedValue({
-      ok: true,
-      repos: [repo("Mira"), repo("FluxCode"), repo("chess-agent"), repo(".github"), repo("ai-web"), repo("site", { description: "", language: "", stars: 0 })],
-    });
+  it("shows only the works a maintainer published, from the Karya list and never the org's repos", async () => {
+    loadMock.mockResolvedValue({ ok: true, rows: [karya("a", { image_url: "https://img.example.com/a.png" }), karya("b", { creator_name: null, description: null })] });
     render(await KaryaPage());
 
+    expect(loadMock).toHaveBeenCalledWith("karya");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Karya");
-    const chess = screen.getByRole("link", { name: /chess-agent/ });
-    expect(chess.getAttribute("href")).toBe("https://github.com/MuaraAI/chess-agent");
-    expect(chess.getAttribute("rel")).toContain("noopener");
-    for (const hidden of [/^Mira$/, /^FluxCode$/, /^\.github$/, /ai-web/]) expect(screen.queryByRole("link", { name: hidden })).toBeNull();
-    expect(screen.getByText("Belum ada deskripsi.")).toBeTruthy();
-    expect(screen.getByText("3 bintang")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Karya a" })).toBeTruthy();
+    expect(screen.getByText("oleh Sari")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Karya a" }).getAttribute("src")).toBe("https://img.example.com/a.png");
+    const links = screen.getAllByRole("link", { name: /Lihat karya/ });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["https://behance.net/a", "https://behance.net/b"]);
+    for (const link of links) expect(link.getAttribute("rel")).toContain("noopener");
   });
 
-  it("sends people to the Project page for the main products and tells them how to add their own work", async () => {
-    fetchMock.mockResolvedValue({ ok: true, repos: [repo("chess-agent")] });
+  it("skips an item without a safe link instead of rendering a dead card", async () => {
+    loadMock.mockResolvedValue({ ok: true, rows: [karya("a", { link_url: "http://insecure.example.com" }), karya("b")] });
     render(await KaryaPage());
+    expect(screen.queryByRole("heading", { name: "Karya a" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Karya b" })).toBeTruthy();
+  });
 
+  it("sends people to the Project page and tells Creative members how to submit work", async () => {
+    loadMock.mockResolvedValue({ ok: true, rows: [karya("a")] });
+    render(await KaryaPage());
     expect(screen.getByRole("link", { name: /Lihat project utama/ }).getAttribute("href")).toBe("/projects");
-    expect(screen.getByText(/buka pull request/i)).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Buka di GitHub/ }).getAttribute("href")).toBe("https://github.com/MuaraAI");
+    expect(screen.getByText(/karya-baru/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Buka di GitHub/ }).getAttribute("href")).toBe("https://github.com/MuaraAI/creative-assets");
   });
 
-  it("says so when there is no other work yet", async () => {
-    fetchMock.mockResolvedValue({ ok: true, repos: [repo("Mira")] });
-    render(await KaryaPage());
-    expect(screen.getByText("Belum ada karya lain.")).toBeTruthy();
-  });
+  it("says so when nothing is published yet, and when the list cannot be loaded", async () => {
+    loadMock.mockResolvedValue({ ok: true, rows: [] });
+    const { unmount } = render(await KaryaPage());
+    expect(screen.getByText("Belum ada karya yang ditayangkan.")).toBeTruthy();
+    unmount();
 
-  it("explains the failure and still points to GitHub when the list cannot be loaded", async () => {
-    fetchMock.mockResolvedValue({ ok: false, repos: [] });
+    loadMock.mockResolvedValue({ ok: false, rows: [] });
     render(await KaryaPage());
     expect(screen.getByRole("alert").textContent).toContain("belum bisa dimuat");
-    expect(screen.getByRole("link", { name: /Buka di GitHub/ })).toBeTruthy();
   });
 });
 
 describe("English Works page", () => {
-  it("lists the same work in English, with English dates, and stays on the English site", async () => {
-    fetchMock.mockResolvedValue({ ok: true, repos: [repo("Mira"), repo("chess-agent", { stars: 1 }), repo("site", { description: "", language: "", stars: 0 })] });
+  it("shows the same published works in English and stays on the English site", async () => {
+    loadMock.mockResolvedValue({ ok: true, rows: [karya("a")] });
     const { container } = render(await EnglishKaryaPage());
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Works");
-    expect(screen.getByRole("link", { name: /chess-agent/ }).getAttribute("href")).toBe("https://github.com/MuaraAI/chess-agent");
-    expect(screen.queryByRole("link", { name: /^Mira$/ })).toBeNull();
-    expect(screen.getByText("1 star")).toBeTruthy();
-    expect(screen.getByText("No description yet.")).toBeTruthy();
-    expect(screen.getAllByText("Updated 20 Nov 2026")).toHaveLength(2);
+    expect(screen.getByText("by Sari")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /View work/ }).getAttribute("href")).toBe("https://behance.net/a");
     expect(screen.getByRole("link", { name: /See the main projects/ }).getAttribute("href")).toBe("/en");
-    expect(screen.getByRole("link", { name: /Open on GitHub/ }).getAttribute("href")).toBe("https://github.com/MuaraAI");
-    expect(container.textContent).not.toMatch(/\b(Karya|Belum|bintang|Diperbarui|Buka|Punya)\b/);
+    expect(container.textContent).not.toMatch(/\b(Karya|Belum|oleh|Lihat|Punya|Buka)\b/);
   });
 
   it("explains an empty list and a failure in English", async () => {
-    fetchMock.mockResolvedValue({ ok: true, repos: [repo("Mira")] });
+    loadMock.mockResolvedValue({ ok: true, rows: [] });
     const { unmount } = render(await EnglishKaryaPage());
-    expect(screen.getByText("No other works yet.")).toBeTruthy();
+    expect(screen.getByText("No works have been published yet.")).toBeTruthy();
     unmount();
 
-    fetchMock.mockResolvedValue({ ok: false, repos: [] });
+    loadMock.mockResolvedValue({ ok: false, rows: [] });
     render(await EnglishKaryaPage());
     expect(screen.getByRole("alert").textContent).toContain("cannot be loaded right now");
   });
