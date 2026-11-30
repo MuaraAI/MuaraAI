@@ -22,10 +22,14 @@ vi.mock("@/lib/discord-sync", () => ({ syncMemberDiscordRoles: (...args: unknown
 import { GET } from "../src/app/api/auth/callback/route";
 
 const go = async () => (await GET(new Request("https://muaraai.com/api/auth/callback?code=x"))).headers.get("location");
-const discordUser = (provider: string) => ({
+// After "Connect Discord" Supabase reports the latest sign-in as Discord, whatever the account was created with.
+const linkedUser = (lastProvider: string) => ({
   id: "u1",
-  app_metadata: { provider },
-  identities: [{ provider: "discord", id: "x", identity_data: { provider_id: "200000000000000001" } }],
+  app_metadata: { provider: lastProvider },
+  identities: [
+    { provider: "github", id: "1", identity_data: {} },
+    { provider: "discord", id: "x", identity_data: { provider_id: "200000000000000001" } },
+  ],
 });
 
 beforeEach(() => {
@@ -35,22 +39,22 @@ beforeEach(() => {
 });
 
 describe("auth callback with Discord", () => {
-  it("signs out a session that did not come from GitHub, so Discord is never a way in", async () => {
-    user = { id: "u9", app_metadata: { provider: "discord" }, identities: [] };
+  it("signs out an account that has no GitHub identity, so Discord is never a way in", async () => {
+    user = { id: "u9", app_metadata: { provider: "discord" }, identities: [{ provider: "discord", id: "x", identity_data: { provider_id: "200000000000000001" } }] };
     expect(await go()).toBe("https://muaraai.com/login?error=oauth_failed");
     expect(signOut).toHaveBeenCalled();
     expect(recordMock).not.toHaveBeenCalled();
   });
 
-  it("stores the Discord account of a GitHub user who just linked it and syncs their roles", async () => {
-    user = discordUser("github");
+  it("stores the Discord account of a GitHub user who just linked it (their last sign-in reads as Discord) and syncs their roles", async () => {
+    user = linkedUser("discord");
     expect(await go()).toBe("https://muaraai.com/dashboard?discord=linked");
     expect(recordMock).toHaveBeenCalledTimes(1);
     expect(syncMock).toHaveBeenCalledTimes(1);
   });
 
   it("reports a Discord account that already belongs to someone else, without syncing", async () => {
-    user = discordUser("github");
+    user = linkedUser("discord");
     recordMock.mockResolvedValue("conflict");
     expect(await go()).toBe("https://muaraai.com/dashboard?discord=conflict");
     expect(syncMock).not.toHaveBeenCalled();

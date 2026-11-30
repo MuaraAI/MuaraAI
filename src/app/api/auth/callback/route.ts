@@ -48,8 +48,9 @@ export async function GET(request: Request) {
 
       if (user) {
         // Only GitHub signs people in. Discord is linked to an existing GitHub account and is never a way in on its own.
-        const provider = user.app_metadata?.provider;
-        if (typeof provider === "string" && provider !== "github") {
+        // app_metadata.provider cannot tell them apart: Supabase sets it to the provider of the latest sign-in, which is
+        // "discord" right after linking. The account itself can: it must have a GitHub identity.
+        if (Array.isArray(user.identities) && !user.identities.some((identity) => identity.provider === "github")) {
           await supabase.auth.signOut();
           return redirectTo("/login?error=oauth_failed");
         }
