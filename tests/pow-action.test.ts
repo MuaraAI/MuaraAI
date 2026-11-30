@@ -1,6 +1,9 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const upsertMock = vi.fn();
+const insertMock = vi.fn();
+const updateMock = vi.fn();
+let existingRow: Record<string, unknown> | null = null;
 const notifyMock = vi.fn();
 let settings: Record<string, unknown> = {};
 
@@ -26,8 +29,9 @@ vi.mock("@/lib/supabase/server", () => ({
         };
       }
       return {
-        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }),
-        upsert: upsertMock,
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: existingRow }) }) }),
+        insert: insertMock,
+        update: (row: unknown) => ({ eq: async (column: string, value: string) => updateMock(row, column, value) }),
       };
     },
   }),
@@ -52,7 +56,9 @@ const input: PoWInput = {
 };
 
 beforeEach(() => {
-  upsertMock.mockReset().mockResolvedValue({ error: null });
+  insertMock.mockReset().mockResolvedValue({ error: null });
+  updateMock.mockReset().mockResolvedValue({ error: null });
+  existingRow = null;
   notifyMock.mockReset().mockResolvedValue({});
   settings = {
     membership_intake: {
@@ -70,19 +76,19 @@ describe("submitProofOfWork (open intake)", () => {
     delete settings.positions;
     const result = await submitProofOfWork(input);
     expect(result).toEqual({ success: false, error: "Daftar posisi belum dikonfigurasi." });
-    expect(upsertMock).not.toHaveBeenCalled();
+    expect(insertMock).not.toHaveBeenCalled();
   });
 
   it("rejects a position outside the configured list even if the client was bypassed", async () => {
     const result = await submitProofOfWork({ ...input, track: "Game" });
     expect(result).toEqual({ success: false, error: "Posisi tidak valid untuk divisi yang dipilih." });
-    expect(upsertMock).not.toHaveBeenCalled();
+    expect(insertMock).not.toHaveBeenCalled();
   });
 
   it("stores the new profile fields and none of the legacy student fields", async () => {
     const result = await submitProofOfWork({ ...input, secondaryDivision: "creative", secondaryTrack: "Video" });
     expect(result).toEqual({ success: true });
-    const row = upsertMock.mock.calls[0][0];
+    const row = insertMock.mock.calls[0][0];
     expect(row).toMatchObject({
       id: "u1",
       full_name: "Budi Santoso",
@@ -106,7 +112,7 @@ describe("submitProofOfWork (open intake)", () => {
 
   it("falls back to a neutral institution and nulls empty optional fields", async () => {
     await submitProofOfWork({ ...input, institution: "  ", telegramUsername: "" });
-    const row = upsertMock.mock.calls[0][0];
+    const row = insertMock.mock.calls[0][0];
     expect(row.campus).toBe("Tidak disebutkan");
     expect(row.telegram_username).toBeNull();
     expect(row.secondary_division).toBeNull();
@@ -115,12 +121,31 @@ describe("submitProofOfWork (open intake)", () => {
 
   it("stores an empty secondaryDivision as null instead of an empty string", async () => {
     await submitProofOfWork({ ...input, secondaryDivision: "" as never });
-    expect(upsertMock.mock.calls[0][0].secondary_division).toBeNull();
-    expect(upsertMock.mock.calls[0][0].secondary_track).toBeNull();
+    expect(insertMock.mock.calls[0][0].secondary_division).toBeNull();
+    expect(insertMock.mock.calls[0][0].secondary_track).toBeNull();
+  });
+
+  it("updates the existing row instead of inserting when the applicant already has one", async () => {
+    existingRow = { registration_status: "rejected", hierarchy: "member", membership_status: "active", reapply_blocked: false };
+    const result = await submitProofOfWork(input);
+    expect(result).toEqual({ success: true });
+    expect(insertMock).not.toHaveBeenCalled();
+    expect(updateMock).toHaveBeenCalledTimes(1);
+    const [row, column, value] = updateMock.mock.calls[0];
+    expect(column).toBe("id");
+    expect(value).toBe("u1");
+    expect(row).toMatchObject({ registration_status: "pending", rejection_reason: null });
+    expect(row).not.toHaveProperty("id");
+  });
+
+  // ON CONFLICT DO UPDATE needs SELECT on every written column; the private ones (email, phone, bio...) have none.
+  it("never uses upsert, which breaks on columns the user client cannot select", () => {
+    const source = readFileSync("src/app/actions/pow.ts", "utf8");
+    expect(source).not.toMatch(/\.upsert\(/);
   });
 
   it("hides raw database errors from the client", async () => {
-    upsertMock.mockResolvedValue({ error: { message: "violates check constraint members_join_reason_length_check" } });
+    insertMock.mockResolvedValue({ error: { message: "violates check constraint members_join_reason_length_check" } });
     const result = await submitProofOfWork(input);
     expect(result).toEqual({ success: false, error: "Terjadi kesalahan pada server. Silakan coba lagi." });
   });
