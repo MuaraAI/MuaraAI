@@ -57,6 +57,14 @@ describe("validateRoleChange", () => {
     expect(validateRoleChange(ok, positions)).toEqual({ ok: true, value: ok });
   });
 
+  it("lets a regular member belong to at most two divisions, but a maintainer to all three", () => {
+    const two = { ...ok, maintainer: false, divisions: ["builder", "creative"], headOf: [], tracks: ["Frontend", "Video"] };
+    expect(validateRoleChange(two, positions).ok).toBe(true);
+    const three = { ...two, divisions: ["builder", "creative", "cybersecurity"], tracks: [] };
+    expect(validateRoleChange(three, positions)).toEqual({ ok: false, error: expect.stringContaining("maksimal 2 divisi") });
+    expect(validateRoleChange({ ...three, maintainer: true }, positions).ok).toBe(true);
+  });
+
   it("removes duplicates and ignores blank positions", () => {
     const result = validateRoleChange({ ...ok, divisions: ["builder", "builder"], headOf: [], tracks: ["IoT", "IoT", " "] }, positions);
     expect(result).toEqual({ ok: true, value: { ...ok, divisions: ["builder"], headOf: [], tracks: ["IoT"] } });

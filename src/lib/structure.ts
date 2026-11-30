@@ -76,6 +76,9 @@ type Validated = { ok: true; value: RoleChange } | { ok: false; error: string };
 /** The official positions of a division; a division without any (e.g. Cybersecurity before they are set up) has an empty list. */
 export const positionsOf = (positions: PositionsConfig, division: Division): string[] => positions[division] ?? [];
 
+/** A regular member has a main division and at most one more; only maintainers may belong to every division. */
+export const MAX_MEMBER_DIVISIONS = 2;
+
 /** Checks an admin's change against the lists: every division, head role and position must be a real one, and consistent with each other. */
 export function validateRoleChange(input: unknown, positions: PositionsConfig): Validated {
   if (!input || typeof input !== "object") return { ok: false, error: "Data peran tidak valid." };
@@ -85,6 +88,9 @@ export function validateRoleChange(input: unknown, positions: PositionsConfig): 
   if (!Array.isArray(raw.divisions) || !raw.divisions.every(isDivision)) return { ok: false, error: "Divisi tidak dikenal." };
   const divisions = onlyDivisions(raw.divisions);
   if (divisions.length === 0) return { ok: false, error: "Pilih minimal satu divisi." };
+  if (!raw.maintainer && divisions.length > MAX_MEMBER_DIVISIONS) {
+    return { ok: false, error: "Anggota biasa maksimal 2 divisi (utama dan kedua). Hanya maintainer yang boleh semua divisi." };
+  }
   if (!isDivision(raw.primary) || !divisions.includes(raw.primary)) return { ok: false, error: "Divisi utama harus salah satu divisi anggota." };
 
   if (!Array.isArray(raw.headOf) || !raw.headOf.every(isDivision)) return { ok: false, error: "Divisi yang dipimpin tidak dikenal." };

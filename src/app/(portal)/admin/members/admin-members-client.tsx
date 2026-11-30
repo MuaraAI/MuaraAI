@@ -5,7 +5,7 @@ import { Member } from "@/types/database";
 import { toggleMemberActive, syncOrgCommits, setMemberRole } from "@/app/actions/admin";
 import type { PositionsConfig } from "@/lib/positions";
 import { isMaintainer } from "@/lib/guards";
-import { DIVISIONS, DIVISION_NAMES, applyRole, divisionsOf, headOf, hierarchyFor, isDivision, roleBadges, type Division, type RoleChange } from "@/lib/structure";
+import { DIVISIONS, DIVISION_NAMES, MAX_MEMBER_DIVISIONS, applyRole, divisionsOf, headOf, hierarchyFor, isDivision, roleBadges, type Division, type RoleChange } from "@/lib/structure";
 import Icon from "@/components/ui/icon";
 import { useFeedback } from "@/components/ui/feedback";
 
@@ -18,10 +18,10 @@ const SELECT_CLASS = "min-h-9 border-2 border-[#CFE2EE] bg-surface-alt px-2 py-1
 
 const toggle = <T,>(list: T[], value: T): T[] => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
 
-function Check({ label, ariaLabel, checked, onChange }: { label: string; ariaLabel: string; checked: boolean; onChange: () => void }) {
+function Check({ label, ariaLabel, checked, onChange, disabled = false }: { label: string; ariaLabel: string; checked: boolean; onChange: () => void; disabled?: boolean }) {
   return (
-    <label className="inline-flex min-h-7 items-center gap-1.5 text-[11px] text-foreground">
-      <input type="checkbox" aria-label={ariaLabel} checked={checked} onChange={onChange} />
+    <label className={`inline-flex min-h-7 items-center gap-1.5 text-[11px] text-foreground ${disabled ? "opacity-50" : ""}`}>
+      <input type="checkbox" aria-label={ariaLabel} checked={checked} onChange={onChange} disabled={disabled} />
       {label}
     </label>
   );
@@ -47,6 +47,10 @@ function RoleCell({ member, positions, busy, onSave }: { member: Member; positio
   const dirty =
     maintainer !== initial.maintainer || primary !== initial.primary || !sameList(divisions, initial.divisions) || !sameList(heads, initial.headOf) || !sameList(tracks, initial.tracks);
 
+  // A regular member has a main and a second division; only maintainers may belong to all of them.
+  const atLimit = !maintainer && divisions.length >= MAX_MEMBER_DIVISIONS;
+  const overLimit = !maintainer && divisions.length > MAX_MEMBER_DIVISIONS;
+
   const toggleDivision = (division: Division) => {
     const next = toggle(divisions, division);
     setDivisions(next);
@@ -64,8 +68,11 @@ function RoleCell({ member, positions, busy, onSave }: { member: Member; positio
       <Check label="Maintainer (akses penuh admin)" ariaLabel={`Maintainer ${name}`} checked={maintainer} onChange={() => setMaintainer(!maintainer)} />
       <fieldset className="flex flex-wrap gap-x-3">
         <legend className="text-[10px] uppercase text-secondary">Divisi</legend>
-        {DIVISIONS.map((division) => <Check key={division} label={DIVISION_NAMES[division]} ariaLabel={`Divisi ${DIVISION_NAMES[division]} ${name}`} checked={divisions.includes(division)} onChange={() => toggleDivision(division)} />)}
+        {DIVISIONS.map((division) => <Check key={division} label={DIVISION_NAMES[division]} ariaLabel={`Divisi ${DIVISION_NAMES[division]} ${name}`} checked={divisions.includes(division)} onChange={() => toggleDivision(division)} disabled={atLimit && !divisions.includes(division)} />)}
       </fieldset>
+      <p className={`text-[10px] ${overLimit ? "text-rose-800" : "text-secondary"}`} role={overLimit ? "alert" : undefined}>
+        {overLimit ? "Anggota biasa maksimal 2 divisi. Kurangi divisi, atau jadikan maintainer." : "Maksimal 2 divisi (utama dan kedua), kecuali maintainer."}
+      </p>
       {divisions.length > 0 && (
         <fieldset className="flex flex-wrap gap-x-3">
           <legend className="text-[10px] uppercase text-secondary">Head of</legend>
@@ -88,7 +95,7 @@ function RoleCell({ member, positions, busy, onSave }: { member: Member; positio
       )}
       <button
         type="button"
-        disabled={!dirty || busy || divisions.length === 0}
+        disabled={!dirty || busy || divisions.length === 0 || overLimit}
         onClick={() => onSave({ maintainer, divisions, primary, headOf: heads, tracks })}
         className="px-chip border border-muara-ocean px-3 py-1 text-[11px] font-bold text-muara-ocean disabled:opacity-40"
       >
