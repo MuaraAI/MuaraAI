@@ -156,19 +156,33 @@ describe("buildSupabaseDeps", () => {
     expect(update.args[0]).toMatchObject({ contribution_standing: "warned" });
   });
 
-  it("counts only accepted security reports filed inside the WIB month", async () => {
-    const { client, ops } = fakeClient({ "security_reports.count": 2 });
-    const count = await buildSupabaseDeps(client, github).fetchReports!("m1", "2026-11-01");
+  it("counts accepted private reports per reporter login inside the WIB month, reading advisories once", async () => {
+    const advisory = (created_at: string, accepted: boolean, login: string) => ({
+      created_at,
+      submission: { accepted },
+      credits: [{ login, type: "reporter" }],
+    });
+    const fetchImpl = vi.fn(async () =>
+      new Response(
+        JSON.stringify([
+          advisory("2026-11-20T00:00:00Z", true, "Seeyaa77"),
+          advisory("2026-11-10T00:00:00Z", false, "Seeyaa77"),
+          advisory("2026-11-05T00:00:00Z", true, "seeyaa77"),
+          advisory("2026-10-31T16:00:00Z", true, "Seeyaa77"),
+        ]),
+        { status: 200 }
+      )
+    );
+    const deps = buildSupabaseDeps(fakeClient().client, { token: "tok", fetchImpl: fetchImpl as unknown as typeof fetch });
 
-    expect(count).toBe(2);
-    const calls = ops.filter((op) => op.table === "security_reports");
-    expect(calls.find((op) => op.op === "eq" && op.args[0] === "status")?.args).toEqual(["status", "accepted"]);
-    expect(calls.find((op) => op.op === "gte")?.args).toEqual(["created_at", "2026-10-31T17:00:00Z"]);
-    expect(calls.find((op) => op.op === "lt")?.args).toEqual(["created_at", "2026-11-30T17:00:00Z"]);
+    expect(await deps.fetchReports!("seeyaa77", "2026-11-01", "MuaraAI")).toBe(2);
+    expect(await deps.fetchReports!("someone", "2026-11-01", "MuaraAI")).toBe(0);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  it("reports an unreadable count as unknown so the evaluation waits", async () => {
-    const { client } = fakeClient({ "security_reports.error": { message: "boom" } });
-    expect(await buildSupabaseDeps(client, github).fetchReports!("m1", "2026-11-01")).toBeNull();
+  it("reports unreadable advisories as unknown so the evaluation waits", async () => {
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 403 }));
+    const deps = buildSupabaseDeps(fakeClient().client, { token: "tok", fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(await deps.fetchReports!("seeyaa77", "2026-11-01", "MuaraAI")).toBeNull();
   });
 });
