@@ -35,6 +35,8 @@ Angka target, mode penegakan, dan pengali tier disimpan di pengaturan `contribut
 
 **Tier.** Riak (target tercapai), Arus (×1.5), Pasang (×2), Samudra (×3), dihitung tiap bulan dari PR dan commit (Builder), PR (Cybersecurity), atau jumlah karya (Creative). Hanya pengakuan, tanpa hak istimewa, dan tampil di direktori anggota beserta streak bulan berturut-turut.
 
+**Role Discord.** Di dashboard, anggota yang disetujui bisa menghubungkan akun Discord ("Hubungkan Discord"). Login tetap lewat GitHub; Discord ditautkan ke akun yang sama lewat Supabase Auth, dan portal hanya menyimpan Discord ID (privat). Setelah terhubung, role di server (Member, divisi, Head of X, Maintainer, Founder, Co-Founder) mengikuti data di portal: otomatis saat anggota disetujui, saat peran diubah, atau saat menghubungkan, dan lewat tombol "Role Discord" di `/admin/members`. Hanya role yang dikelola yang disentuh; role lain dan orang yang belum menghubungkan tidak diubah. Perlu env `DISCORD_BOT_TOKEN` dan `DISCORD_GUILD_ID` dan peta role di pengaturan `discord_roles`.
+
 **Sesi Discord.** Admin mengatur sesi mingguan di `/admin/sessions` (default Jumat 19:30 sampai 22:00 WIB). Anggota check-in di dashboard dengan kode yang diumumkan hanya di voice Discord. Kehadiran bersifat pribadi dan tidak memengaruhi target, peringatan, atau tier.
 
 ## Project

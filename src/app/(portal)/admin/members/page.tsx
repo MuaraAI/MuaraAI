@@ -4,6 +4,7 @@ import { getMaintainerClient } from "@/lib/supabase/admin";
 import { Member } from "@/types/database";
 import AdminMembersClient from "./admin-members-client";
 import TeamSyncPanel from "./team-sync-panel";
+import DiscordSyncPanel from "./discord-sync-panel";
 import { PortalHeader } from "@/components/ui/section";
 import { POSITIONS_SETTING_KEY, parsePositions } from "@/lib/positions";
 
@@ -26,6 +27,8 @@ export default async function AdminMembersPage() {
       </PortalHeader>
 
       <TeamSyncPanel />
+
+      <DiscordSyncPanel />
 
       <AdminMembersClient initialMembers={members} positions={parsePositions(positionsSetting?.value)} />
     </div>

@@ -82,7 +82,7 @@ describe("portal layout for someone who signed in but has not applied", () => {
 
 describe("dashboard for someone who has not applied", () => {
   it("asks them to apply and shows the application form inside the dashboard", async () => {
-    render(await DashboardProfilePage());
+    render(await DashboardProfilePage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("heading", { name: "Ajukan keanggotaan" })).toBeTruthy();
     expect(screen.getByText(/Kamu sudah masuk/)).toBeTruthy();
     expect(screen.getByTestId("application-form")).toBeTruthy();
@@ -91,7 +91,7 @@ describe("dashboard for someone who has not applied", () => {
 
   it("says it in English when the portal is in English", async () => {
     requestLocale = "en";
-    render(await DashboardProfilePage());
+    render(await DashboardProfilePage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("heading", { name: "Apply for membership" })).toBeTruthy();
     expect(screen.getByText(/You are signed in/)).toBeTruthy();
     expect(formProps).toHaveBeenCalledWith({ locale: "en", embedded: true });

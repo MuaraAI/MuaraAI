@@ -14,9 +14,11 @@ import { PortalHeader } from "@/components/ui/section";
 import ContributionCard from "@/components/portal/contribution-card";
 import TierBadge from "@/components/members/tier-badge";
 import SessionsSection from "@/components/portal/sessions-section";
+import DiscordCard from "@/components/portal/discord-card";
+import { discordIdentityOf } from "@/lib/discord-link";
 import { contributionDivisions, monthStart, parseRules, statsFromRow, type ContributionRules, type MonthlyStats } from "@/lib/contributions/rules";
 
-export default async function DashboardProfilePage() {
+export default async function DashboardProfilePage({ searchParams }: { searchParams: Promise<{ discord?: string }> }) {
   const locale = await currentLocale();
   const t = PORTAL_COPY[locale].dashboard;
   const dateLocale = DATE_LOCALE[locale];
@@ -168,6 +170,15 @@ export default async function DashboardProfilePage() {
         <p className="text-sm text-secondary">
           Menemukan celah keamanan? Jangan buka PR/issue publik. Laporkan secara privat lewat tab Security → <span className="font-semibold">Report a vulnerability</span> di repo terkait.
         </p>
+      )}
+
+      {contribution && (
+        <DiscordCard
+          locale={locale}
+          linked={Boolean(user && discordIdentityOf(user))}
+          linkedName={user ? discordIdentityOf(user)?.name ?? null : null}
+          flash={(await searchParams).discord}
+        />
       )}
 
       {contribution && (
