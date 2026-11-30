@@ -44,9 +44,27 @@ beforeEach(() => {
 });
 
 describe("admin role editor", () => {
+  it("stops a regular member at two divisions, and frees the third only for a maintainer", () => {
+    render(<AdminMembersClient initialMembers={[person({ divisions: ["builder", "creative"] })]} positions={positions} />);
+    expect(box("Divisi Cybersecurity Amel Tester").disabled).toBe(true);
+    expect(box("Divisi Creative Amel Tester").disabled).toBe(false);
+
+    fireEvent.click(box("Maintainer Amel Tester"));
+    expect(box("Divisi Cybersecurity Amel Tester").disabled).toBe(false);
+  });
+
+  it("blocks saving when a maintainer with three divisions is demoted", () => {
+    render(<AdminMembersClient initialMembers={[person({ hierarchy: "maintainer", roles: ["maintainer"], divisions: ["builder", "creative", "cybersecurity"] })]} positions={positions} />);
+    fireEvent.click(box("Maintainer Amel Tester"));
+    expect(screen.getByRole("alert").textContent).toContain("maksimal 2 divisi");
+    expect((screen.getByRole("button", { name: "Simpan peran" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("saves access, divisions, heads, primary division and positions together", async () => {
     render(<AdminMembersClient initialMembers={[person()]} positions={positions} />);
 
+    // Only a maintainer may belong to all three divisions.
+    fireEvent.click(box("Maintainer Amel Tester"));
     fireEvent.click(box("Divisi Creative Amel Tester"));
     fireEvent.click(box("Divisi Cybersecurity Amel Tester"));
     fireEvent.click(box("Head of Creative Amel Tester"));
@@ -57,7 +75,7 @@ describe("admin role editor", () => {
 
     await waitFor(() =>
       expect(setMemberRole).toHaveBeenCalledWith("1", {
-        maintainer: false,
+        maintainer: true,
         divisions: ["builder", "creative", "cybersecurity"],
         primary: "creative",
         headOf: ["creative"],
