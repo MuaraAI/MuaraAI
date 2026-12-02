@@ -69,7 +69,7 @@ describe("syncMemberDiscordRoles", () => {
   it("applies the changes for one member", async () => {
     const { calls, deps } = fakeDiscord([]);
     await syncMemberDiscordRoles(fakeClient(), deps, "m1");
-    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(2);
+    expect(calls.filter((call) => call.method === "PUT")).toHaveLength(1);
   });
 
   it("does nothing when Discord is not configured and never throws", async () => {

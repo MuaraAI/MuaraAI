@@ -5,6 +5,9 @@ import { DIVISION_NAMES, divisionsOf, headOf, type RoleSubject } from "@/lib/str
  * Decides which Discord roles each member should have (pure functions); src/lib/discord-api.ts talks to Discord.
  * Only the managed roles below are ever added or removed. Other roles (the bots, anything added by hand) and people
  * who have not linked a Discord account are never touched.
+ *
+ * "Member" is deliberately NOT managed: it is the public role every joiner gets from an auto-role bot (it lets them
+ * type in the public channels). A real Muara member is recognised by a division role (Builder, Creative, Cybersecurity).
  */
 export const MANAGED_DISCORD_ROLES = [
   "Founder",
@@ -16,7 +19,6 @@ export const MANAGED_DISCORD_ROLES = [
   "Builder",
   "Creative",
   "Cybersecurity",
-  "Member",
 ] as const;
 
 export type DiscordRoleName = (typeof MANAGED_DISCORD_ROLES)[number];
@@ -58,7 +60,6 @@ export function desiredDiscordRoles(person: DiscordSubject): DiscordRoleName[] {
     ...(isMaintainer(person) ? (["Maintainer"] as const) : []),
     ...headOf(person).map((division) => `Head of ${DIVISION_NAMES[division]}` as DiscordRoleName),
     ...divisionsOf(person).map((division) => DIVISION_NAMES[division] as DiscordRoleName),
-    "Member",
   ];
 }
 

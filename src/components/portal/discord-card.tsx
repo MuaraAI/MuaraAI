@@ -1,8 +1,8 @@
 import React from "react";
 import type { Locale } from "@/lib/locale";
+import { DISCORD_INVITE_URL } from "@/lib/constants";
 import DiscordLinkButton from "./discord-link-button";
 
-export const DISCORD_INVITE_URL = "https://discord.gg/hu9JtHHxw6";
 
 const COPY = {
   id: {
