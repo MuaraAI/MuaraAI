@@ -1,3 +1,4 @@
 {
-  "crons": [{ "path": "/api/cron/contributions", "schedule": "0 17 * * *" }]
+  "crons": [{ "path": "/api/cron/contributions", "schedule": "0 17 * * *" }],
+  "redirects": [{ "source": "/discord", "destination": "https://discord.gg/hu9JtHHxw6", "permanent": false }]
 }
