@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+/** Session ids are UUIDs; the admin actions reject anything that is not one before it reaches the database. */
+const SESSION_ID = "3f1d9c2e-8a4b-4c5d-9e6f-0a1b2c3d4e5f";
+
 interface Call {
   table: string;
   op: string;
@@ -82,9 +85,9 @@ describe("admin session actions", () => {
     maintainer = false;
     for (const result of [
       await createSession(input),
-      await updateSession("s1", input),
-      await deleteSession("s1"),
-      await regenerateCheckinCode("s1"),
+      await updateSession(SESSION_ID, input),
+      await deleteSession(SESSION_ID),
+      await regenerateCheckinCode(SESSION_ID),
     ]) {
       expect(result.success).toBe(false);
     }
@@ -92,10 +95,10 @@ describe("admin session actions", () => {
   });
 
   it("creates a session with a fresh 6-character code and returns it", async () => {
-    queue("discord_sessions.single", { data: { id: "s1" }, error: null });
+    queue("discord_sessions.single", { data: { id: SESSION_ID }, error: null });
     const result = await createSession(input);
 
-    expect(result).toMatchObject({ success: true, id: "s1" });
+    expect(result).toMatchObject({ success: true, id: SESSION_ID });
     const row = opsOf("discord_sessions", "insert")[0].args[0] as Record<string, unknown>;
     expect(row.checkin_code).toMatch(CODE);
     expect((result as { code: string }).code).toBe(row.checkin_code);
@@ -127,22 +130,22 @@ describe("admin session actions", () => {
   });
 
   it("updates a session without touching the check-in code", async () => {
-    expect(await updateSession("s1", input)).toEqual({ success: true });
+    expect(await updateSession(SESSION_ID, input)).toEqual({ success: true });
     const payload = opsOf("discord_sessions", "update")[0].args[0] as Record<string, unknown>;
     expect(payload).not.toHaveProperty("checkin_code");
     expect(payload).toMatchObject({ title: "Sharing PR pertama", starts_at: "2026-12-04T12:30:00.000Z" });
-    expect(opsOf("discord_sessions", "eq")[0].args).toEqual(["id", "s1"]);
+    expect(opsOf("discord_sessions", "eq")[0].args).toEqual(["id", SESSION_ID]);
   });
 
   it("deletes a session by id", async () => {
-    expect(await deleteSession("s1")).toEqual({ success: true });
+    expect(await deleteSession(SESSION_ID)).toEqual({ success: true });
     expect(opsOf("discord_sessions", "delete")).toHaveLength(1);
-    expect(opsOf("discord_sessions", "eq")[0].args).toEqual(["id", "s1"]);
+    expect(opsOf("discord_sessions", "eq")[0].args).toEqual(["id", SESSION_ID]);
   });
 
   it("regenerates only the code, retrying on a collision", async () => {
     queue("discord_sessions.eq", { error: { code: "23505", message: "duplicate" } }, { error: null });
-    const result = await regenerateCheckinCode("s1");
+    const result = await regenerateCheckinCode(SESSION_ID);
     expect(result).toMatchObject({ success: true });
     const updates = opsOf("discord_sessions", "update");
     expect(updates).toHaveLength(2);
@@ -152,7 +155,7 @@ describe("admin session actions", () => {
 });
 
 describe("checkInToSession", () => {
-  const session = { id: "s1", title: "Sharing PR pertama", starts_at: "2026-12-04T12:30:00.000Z", ends_at: "2026-12-04T15:00:00.000Z" };
+  const session = { id: SESSION_ID, title: "Sharing PR pertama", starts_at: "2026-12-04T12:30:00.000Z", ends_at: "2026-12-04T15:00:00.000Z" };
   const activeMember = { registration_status: "approved", membership_status: "active", is_active: true };
   const at = (iso: string) => {
     vi.useFakeTimers();
@@ -231,7 +234,7 @@ describe("checkInToSession", () => {
     expect(result).toEqual({ success: true, title: "Sharing PR pertama" });
     expect(opsOf("discord_sessions", "eq")[0].args).toEqual(["checkin_code", "ABCD23"]);
     const upsert = opsOf("session_attendance", "upsert")[0];
-    expect(upsert.args[0]).toEqual({ session_id: "s1", member_id: "u1" });
+    expect(upsert.args[0]).toEqual({ session_id: SESSION_ID, member_id: "u1" });
     expect(upsert.args[1]).toEqual({ onConflict: "session_id,member_id", ignoreDuplicates: true });
   });
 

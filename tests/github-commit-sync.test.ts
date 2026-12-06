@@ -29,13 +29,23 @@ describe("GitHub Org Commit Aggregator", () => {
     );
   });
 
-  it("handles non-200 responses gracefully without throwing", async () => {
+  it("returns null (unknown) instead of 0 when GitHub answers with an error", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
       ok: false,
       status: 403,
     } as Response);
 
     const count = await fetchMemberOrgCommits("rate_limited_user");
-    expect(count).toBe(0);
+    expect(count).toBeNull();
+  });
+
+  it("returns null when the response has no numeric total_count", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ message: "Validation Failed" }),
+    } as Response);
+
+    const count = await fetchMemberOrgCommits("odd_response");
+    expect(count).toBeNull();
   });
 });

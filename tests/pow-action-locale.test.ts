@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resetRateLimit } from "../src/lib/security/rate-limit";
 
 const insertMock = vi.fn();
 const notifyMock = vi.fn();
@@ -53,6 +54,7 @@ const input: PoWInput = {
 };
 
 beforeEach(() => {
+  resetRateLimit();
   insertMock.mockReset().mockResolvedValue({ error: null });
   notifyMock.mockReset().mockResolvedValue({});
   signedIn = true;
@@ -77,6 +79,8 @@ describe("submitProofOfWork in English", () => {
 
   it("falls back to Indonesian for a language the client invents", async () => {
     for (const locale of ["fr", undefined, 7, { en: true }, "constructor", "__proto__", "toString"]) {
+      // Each attempt is a separate submission; clear the intake brake so all locales are exercised.
+      resetRateLimit();
       expect(await submitProofOfWork({ ...input, track: "Game" }, locale as never)).toEqual({ success: false, error: "Posisi tidak valid untuk divisi yang dipilih." });
     }
   });

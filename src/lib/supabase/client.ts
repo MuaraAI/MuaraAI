@@ -1,5 +1,5 @@
 import { createBrowserClient } from "@supabase/ssr";
-import { COOKIE_NAME, COOKIE_DOMAIN } from "../constants";
+import { COOKIE_NAME, COOKIE_DOMAIN, isMuaraHost } from "../constants";
 
 export function createClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -10,7 +10,7 @@ export function createClient() {
   }
 
   const hostname = typeof window !== "undefined" ? window.location.hostname : "";
-  const cookieDomain = hostname.endsWith("muaraai.com") ? COOKIE_DOMAIN : undefined;
+  const cookieDomain = isMuaraHost(hostname) ? COOKIE_DOMAIN : undefined;
 
   return createBrowserClient(supabaseUrl, supabaseAnonKey, {
     cookieOptions: {

@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
-import { COOKIE_NAME, COOKIE_DOMAIN } from "../constants";
+import { COOKIE_NAME, COOKIE_DOMAIN, isMuaraHost } from "../constants";
 import { isDevMockEnabled, loadDevMock } from "../dev-mock";
 
 export function isSupabaseConfigured() {
@@ -29,7 +29,7 @@ export async function createClient(): Promise<ServerClient> {
   try {
     const headerList = await headers();
     const host = headerList.get("host") || "";
-    if (host.includes("muaraai.com")) {
+    if (isMuaraHost(host)) {
       cookieDomain = COOKIE_DOMAIN;
     }
   } catch {

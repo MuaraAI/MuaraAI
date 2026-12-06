@@ -54,22 +54,22 @@ export default function MemberShell({ member, locale = "id", children }: MemberS
 
         <div className="px-frame mb-6 bg-surface-alt p-3 [--px-line:#CFE2EE]">
           <div className="font-medium text-xs text-foreground truncate">{member.full_name}</div>
-          <div className="text-[11px] font-mono text-slate-500">@{member.github_username}</div>
+          <div className="text-xs font-mono text-secondary">@{member.github_username}</div>
           <div className="mt-2 flex items-center gap-1.5">
             <span
               className={`h-2 w-2 ${
                 member.registration_status === "applicant"
-                  ? "bg-slate-400"
+                  ? "bg-border-active"
                   : member.registration_status === "pending"
-                  ? "bg-amber-500"
+                  ? "bg-status-warning"
                   : member.registration_status === "rejected"
-                  ? "bg-rose-500"
+                  ? "bg-status-danger"
                   : member.is_active
                   ? "bg-status-success"
                   : "bg-status-danger"
               }`}
             />
-            <span className="text-[10px] font-mono uppercase text-slate-600 font-semibold">
+            <span className="text-xs font-mono uppercase text-secondary font-semibold">
               {member.registration_status === "applicant"
                 ? t.status.applicant
                 : member.registration_status === "pending"
@@ -83,7 +83,7 @@ export default function MemberShell({ member, locale = "id", children }: MemberS
           </div>
         </div>
 
-        <nav aria-label={t.navAria} className="space-y-1 text-xs font-medium text-slate-700">
+        <nav aria-label={t.navAria} className="space-y-1 text-xs font-medium text-secondary">
           {navItems.map((item) => {
             const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(item.href);
             return (
@@ -98,7 +98,7 @@ export default function MemberShell({ member, locale = "id", children }: MemberS
                 <Icon name={item.icon} className={`relative w-4 h-4 ${active ? "text-muara-ocean" : "text-secondary"}`} />
                 <span className="relative">{item.label}</span>
                 {item.href !== "/dashboard" && member.registration_status !== "approved" && (
-                  <Icon name="lock" className="relative ml-auto w-3.5 h-3.5 text-slate-400" />
+                  <Icon name="lock" className="relative ml-auto w-3.5 h-3.5 text-secondary/60" />
                 )}
               </Link>
             );
@@ -116,7 +116,7 @@ export default function MemberShell({ member, locale = "id", children }: MemberS
             <Icon name="arrow_back" className="h-4 w-4" />
             {t.site}
           </Link>
-          <a href="/api/auth/logout" className="flex min-h-11 items-center gap-2 px-3 font-mono text-rose-700 transition-colors hover:bg-rose-50">
+          <a href="/api/auth/logout" className="flex min-h-11 items-center gap-2 px-3 font-mono text-status-danger transition-colors hover:bg-status-danger/10">
             <Icon name="logout" className="h-4 w-4" />
             {t.logout}
           </a>

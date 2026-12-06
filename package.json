@@ -2,12 +2,17 @@
   "name": "muaraai-web",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
-    "dev": "NEXT_PRIVATE_DISABLE_DEV_OVERLAY_UX=1 next dev",
+    "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:db": "node supabase/tests/run.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.5.2",

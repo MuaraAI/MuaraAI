@@ -4,11 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 import { notifyMaintainers } from "@/lib/notify";
 import { canRequestExit } from "@/lib/membership";
 import { currentLocale } from "@/lib/locale-server";
+import { hitRateLimit } from "@/lib/security/rate-limit";
 import type { MembershipIntakePolicy } from "@/types/database";
 
 const EXIT_ERRORS = {
-  id: { profile: "Profil member tidak ditemukan.", config: "Konfigurasi membership sedang tidak tersedia.", update: "Gagal memperbarui status membership." },
-  en: { profile: "Member profile not found.", config: "The membership configuration is not available right now.", update: "Could not update the membership status." },
+  id: { profile: "Profil member tidak ditemukan.", config: "Konfigurasi membership sedang tidak tersedia.", update: "Gagal memperbarui status membership.", busy: "Terlalu banyak permintaan. Coba lagi nanti." },
+  en: { profile: "Member profile not found.", config: "The membership configuration is not available right now.", update: "Could not update the membership status.", busy: "Too many requests. Please try again later." },
 } as const;
 
 export async function requestMembershipExit(reason?: string) {
@@ -20,6 +21,10 @@ export async function requestMembershipExit(reason?: string) {
   } = await supabase.auth.getUser();
 
   if (!user) return { success: false, error: "Unauthorized" };
+
+  // The exit RPC is irreversible once it succeeds; refuse rapid repeats (each one also alerts maintainers).
+  const quota = hitRateLimit(`exit:${user.id}`, { limit: 3, windowMs: 60 * 60 * 1000 });
+  if (!quota.allowed) return { success: false, error: errors.busy };
 
   const { data: member, error: memberError } = await supabase
     .from("members")
