@@ -98,15 +98,15 @@ export default function Navbar({ user, locale = "id" }: NavbarProps) {
         </nav>
 
         <div className="hidden items-center gap-2 md:flex">
-          <Link href={GITHUB_ORG_URL} target="_blank" rel="noopener noreferrer" aria-label="GitHub Organization" className="p-2 text-secondary transition-colors hover:text-foreground">
+          <Link href={GITHUB_ORG_URL} target="_blank" rel="noopener noreferrer" aria-label="GitHub Organization" className="inline-flex min-h-9 min-w-9 items-center justify-center p-2 text-secondary transition-colors hover:text-foreground">
             <Icon name="github" className="h-4 w-4" />
           </Link>
           {user ? (
-            <Link href="/dashboard" className="px-btn px-4 py-1.5 text-xs font-bold [--px-off:3px]">Dashboard</Link>
+            <Link href="/dashboard" className="px-btn inline-flex min-h-9 items-center px-4 py-2 text-xs font-bold [--px-off:3px]">Dashboard</Link>
           ) : (
             <>
               <Link href="/login" className="px-3 py-2 text-sm font-medium text-secondary transition-colors hover:text-foreground">{copy.logIn}</Link>
-              <Link href={copy.join} className="px-btn px-4 py-1.5 text-xs font-bold [--px-off:3px]">{copy.signUp}</Link>
+              <Link href={copy.join} className="px-btn inline-flex min-h-9 items-center px-4 py-2 text-xs font-bold [--px-off:3px]">{copy.signUp}</Link>
             </>
           )}
         </div>

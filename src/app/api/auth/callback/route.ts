@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { LOCALE_COOKIE } from "@/lib/locale";
+import { siteOrigin } from "@/lib/site-url";
 import type { User } from "@supabase/supabase-js";
 import { createPrivilegedClient } from "@/lib/supabase/admin";
 import { discordIdentityOf, recordDiscordIdentity } from "@/lib/discord-link";
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
   const english = next === "/en/onboarding";
   // The member portal has no /en URLs, so remember the language the applicant came in with.
   const redirectTo = (target: string) => {
-    const response = NextResponse.redirect(`${requestUrl.origin}${target}`);
+    const response = NextResponse.redirect(`${siteOrigin(requestUrl)}${target}`);
     if (english) response.cookies.set(LOCALE_COOKIE, "en", { path: "/", maxAge: ONE_YEAR_SECONDS, sameSite: "lax" });
     return response;
   };

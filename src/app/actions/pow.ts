@@ -6,24 +6,32 @@ import { PoWInput, normalizeTelegram, validatePoWSubmission } from "@/lib/valida
 import { normalizeLocale } from "@/lib/locale";
 import { POSITIONS_SETTING_KEY, parsePositions } from "@/lib/positions";
 import { canSubmitIntake } from "@/lib/membership";
+import { hitRateLimit } from "@/lib/security/rate-limit";
+import { buildAlertText } from "@/lib/security/discord-text";
 import type { MembershipIntakePolicy } from "@/types/database";
 
-const MESSAGES: Record<"id" | "en", { noSession: string; noPositions: string; noIntake: string; generic: string }> = {
+const MESSAGES: Record<"id" | "en", { noSession: string; noPositions: string; noIntake: string; generic: string; rateLimited(seconds: number): string }> = {
   id: {
     noSession: "Sesi tidak ditemukan. Silakan login kembali dengan GitHub.",
     noPositions: "Daftar posisi belum dikonfigurasi.",
     noIntake: "Konfigurasi pendaftaran sedang tidak tersedia.",
     generic: "Terjadi kesalahan pada server. Silakan coba lagi.",
+    rateLimited: (seconds) => `Terlalu banyak percobaan pengiriman. Coba lagi dalam ${Math.ceil(seconds / 60)} menit.`,
   },
   en: {
     noSession: "No session found. Please sign in with GitHub again.",
     noPositions: "The position list has not been configured.",
     noIntake: "Registration is currently unavailable.",
     generic: "Something went wrong on the server. Please try again.",
+    rateLimited: (seconds) => `Too many submissions. Try again in ${Math.ceil(seconds / 60)} minute(s).`,
   },
 };
 const NO_INSTITUTION = "Tidak disebutkan";
 const REASON_PREVIEW_LENGTH = 300;
+/** Five submissions per hour per account: enough to fix a typo, far too few to flood the alert channels. */
+const SUBMIT_LIMIT = { limit: 5, windowMs: 60 * 60 * 1000 };
+/** While a submission is pending review, edits are saved silently; maintainers are alerted at most once a day. */
+const PENDING_NOTIFY_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 function socialUrl(value: string | undefined, base: string): string | null {
   const trimmed = value?.trim();
@@ -43,6 +51,12 @@ export async function submitProofOfWork(data: PoWInput, language?: unknown) {
 
   if (authError || !user) {
     return { success: false, error: text.noSession };
+  }
+
+  // Every submission sends an email and a Discord alert; cap it per account before doing any work.
+  const quota = hitRateLimit(`intake:${user.id}`, SUBMIT_LIMIT);
+  if (!quota.allowed) {
+    return { success: false, error: text.rateLimited(quota.retryAfterSeconds) };
   }
 
   const { data: positionsSetting } = await supabase
@@ -81,6 +95,13 @@ export async function submitProofOfWork(data: PoWInput, language?: unknown) {
   if (!intakeDecision.allowed) {
     return { success: false, error: intakeDecision.reason };
   }
+
+  // A pending applicant may correct their submission, but that must not page the maintainers again.
+  const lastUpdate = existing?.updated_at ? Date.parse(existing.updated_at) : Number.NaN;
+  const alreadyAlerted =
+    existing?.registration_status === "pending" &&
+    !Number.isNaN(lastUpdate) &&
+    Date.now() - lastUpdate < PENDING_NOTIFY_COOLDOWN_MS;
 
   const githubUsername =
     user.user_metadata?.user_name ||
@@ -138,15 +159,19 @@ export async function submitProofOfWork(data: PoWInput, language?: unknown) {
 
   const reasonPreview =
     joinReason.length > REASON_PREVIEW_LENGTH ? `${joinReason.slice(0, REASON_PREVIEW_LENGTH)}...` : joinReason;
-  const secondaryLine = data.secondaryDivision
-    ? `\nDivisi kedua: ${data.secondaryDivision} (${data.secondaryTrack})`
-    : "";
 
-  // Multi-channel alert to maintainers
-  await notifyMaintainers(
-    "Pendaftar baru",
-    `Nama: ${data.fullName}\nStatus: ${data.affiliation}${institution !== NO_INSTITUTION ? ` (${institution})` : ""}\nGitHub: @${githubUsername}\nDivisi: ${data.division} (${data.track})${secondaryLine}\nPortofolio: ${data.portfolioUrl}\nAlasan: ${reasonPreview}\n\nReview di: https://muaraai.com/admin/review`
-  );
+  if (!alreadyAlerted) {
+    // Values are applicant-controlled: escape each one so it cannot fake structure in the channel.
+    const body = buildAlertText([
+      ["Nama", data.fullName],
+      ["Status", `${data.affiliation}${institution !== NO_INSTITUTION ? ` (${institution})` : ""}`],
+      ["GitHub", `@${githubUsername}`],
+      ["Divisi", `${data.division} (${data.track})${data.secondaryDivision ? ` + ${data.secondaryDivision} (${data.secondaryTrack})` : ""}`],
+      ["Portofolio", data.portfolioUrl],
+      ["Alasan", reasonPreview],
+    ]);
+    await notifyMaintainers("Pendaftar baru", `${body}\n\nReview di: https://muaraai.com/admin/review`);
+  }
 
   return { success: true };
 }

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resetRateLimit } from "../src/lib/security/rate-limit";
 
 const insertMock = vi.fn();
 const updateMock = vi.fn();
@@ -56,6 +57,7 @@ const input: PoWInput = {
 };
 
 beforeEach(() => {
+  resetRateLimit();
   insertMock.mockReset().mockResolvedValue({ error: null });
   updateMock.mockReset().mockResolvedValue({ error: null });
   existingRow = null;
@@ -158,6 +160,32 @@ describe("submitProofOfWork (open intake)", () => {
     expect(text).toContain("Web");
     expect(text).toContain("umum");
     const reasonLine = text.split("\n").find((line) => line.startsWith("Alasan: ")) ?? "";
-    expect(reasonLine.length).toBeLessThanOrEqual("Alasan: ".length + 303);
+    expect(reasonLine.length).toBeLessThanOrEqual("Alasan: ".length + 320);
+  });
+
+  it("stops a sixth submission within the hour before it can alert maintainers", async () => {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      expect(await submitProofOfWork(input)).toEqual({ success: true });
+    }
+    notifyMock.mockClear();
+    insertMock.mockClear();
+
+    const result = await submitProofOfWork(input);
+    expect(result.success).toBe(false);
+    expect(result).toMatchObject({ error: expect.stringContaining("Terlalu banyak") });
+    expect(notifyMock).not.toHaveBeenCalled();
+    expect(insertMock).not.toHaveBeenCalled();
+  });
+
+  it("escapes applicant text so a crafted reason cannot forge a Discord alert", async () => {
+    await submitProofOfWork({
+      ...input,
+      fullName: "**ADMIN** <@&123456789012345678>",
+      joinReason: `${"Saya ingin belajar dan membangun project bersama. ".repeat(2)}[klik](https://evil.example)`,
+    });
+    const [, text] = notifyMock.mock.calls[0] as [string, string];
+    expect(text).not.toContain("<@&123456789012345678>");
+    expect(text).toContain("\\*\\*ADMIN\\*\\*");
+    expect(text).toContain("\\[klik\\](https://evil.example)");
   });
 });

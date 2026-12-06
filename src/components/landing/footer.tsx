@@ -59,7 +59,7 @@ const legal = {
 } as const;
 
 const LINK_CLASS =
-  "group inline-flex items-center gap-1.5 py-0.5 text-[13px] text-secondary transition-colors duration-200 hover:text-muara-ocean";
+  "group inline-flex items-center gap-1.5 py-2 text-[13px] text-secondary transition-colors duration-200 hover:text-muara-ocean";
 
 function Marker() {
   return (
@@ -140,7 +140,7 @@ export default function Footer({ locale = "id" }: { locale?: Locale }) {
             <div className="mt-4">
               <a
                 href={`mailto:admin@muaraai.com?subject=${encodeURIComponent(copy.partnershipSubject)}`}
-                className="px-btn-ghost inline-flex items-center gap-2 px-3 py-1.5 font-mono text-xs font-semibold [--px-off:3px]"
+                className="px-btn-ghost inline-flex min-h-9 items-center gap-2 px-3 py-2 font-mono text-xs font-semibold [--px-off:3px]"
               >
                 <Icon name="mail" className="h-4 w-4 text-muara-ocean" />
                 <span>{copy.partnership}</span>
@@ -152,16 +152,16 @@ export default function Footer({ locale = "id" }: { locale?: Locale }) {
           <Column title="Legal" label={copy.legalLabel} items={[...legal[locale], { label: "Email", href: "mailto:admin@muaraai.com" }]} />
         </div>
 
-        <div className="mx-auto mt-8 flex max-w-[100rem] flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-[#CFE2EE] pt-4 font-mono text-[11px]">
+        <div className="mx-auto mt-8 flex max-w-[100rem] flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-[#CFE2EE] pt-4 font-mono text-xs">
           <span>{copy.copyright}</span>
-          <nav aria-label={copy.language} className="flex items-center gap-3">
+          <nav aria-label={copy.language} className="flex items-center gap-1">
             {([["id", "Bahasa Indonesia", "/"], ["en", "English", "/en"]] as const).map(([code, label, href]) => (
-              <Link key={code} href={href} aria-current={code === locale ? "true" : undefined} className={code === locale ? "font-semibold text-foreground" : "text-secondary hover:text-muara-ocean"}>
+              <Link key={code} href={href} aria-current={code === locale ? "true" : undefined} className={"inline-flex min-h-9 items-center px-2 " + (code === locale ? "font-semibold text-foreground" : "text-secondary hover:text-muara-ocean")}>
                 {label}
               </Link>
             ))}
           </nav>
-          <a href="#" className="group inline-flex items-center gap-1.5 font-semibold text-foreground transition-colors duration-200 hover:text-muara-ocean">
+          <a href="#" className="group inline-flex min-h-9 items-center gap-1.5 px-1 font-semibold text-foreground transition-colors duration-200 hover:text-muara-ocean">
             <span className="inline-block transition-transform duration-200 ease-out group-hover:-translate-y-0.5" aria-hidden="true">▲</span>
             {copy.top}
           </a>

@@ -32,6 +32,7 @@ interface Messages {
   portfolio: string;
   website: string;
   linkedin: string;
+  urlInvalid: string;
   toolchainShort: string;
   toolchainLong(max: number): string;
   urlLong(max: number): string;
@@ -57,8 +58,9 @@ export const VALIDATION_MESSAGES: Record<Locale, Messages> = {
     secondarySame: "Divisi kedua harus berbeda dari divisi utama.",
     secondaryTrack: "Posisi tidak valid untuk divisi kedua.",
     portfolio: "Tautan portofolio/repositori karya wajib berupa URL valid (awali https://).",
-    website: "Tautan website pribadi harus diawali dengan http:// atau https://",
-    linkedin: "Tautan LinkedIn harus diawali dengan https://",
+    website: "Tautan website pribadi harus berupa URL http:// atau https:// yang valid.",
+    linkedin: "Tautan LinkedIn harus berupa URL https:// yang valid.",
+    urlInvalid: "Salah satu tautan tidak valid. Gunakan URL lengkap dengan http:// atau https://.",
     toolchainShort: "Penjelasan workflow/toolchain minimal 15 karakter.",
     toolchainLong: (max) => `Penjelasan workflow/toolchain maksimal ${max} karakter.`,
     urlLong: (max) => `Tautan terlalu panjang (maksimal ${max} karakter).`,
@@ -81,8 +83,9 @@ export const VALIDATION_MESSAGES: Record<Locale, Messages> = {
     secondarySame: "The second division must differ from the main division.",
     secondaryTrack: "Invalid position for the second division.",
     portfolio: "The portfolio or repository link must be a valid URL (start with https://).",
-    website: "Your personal website link must start with http:// or https://",
-    linkedin: "The LinkedIn link must start with https://",
+    website: "Your personal website link must be a valid http:// or https:// URL.",
+    linkedin: "The LinkedIn link must be a valid https:// URL.",
+    urlInvalid: "One of the links is not valid. Use a full URL with http:// or https://.",
     toolchainShort: "The tools and workflow description must be at least 15 characters.",
     toolchainLong: (max) => `The tools and workflow description can be at most ${max} characters.`,
     urlLong: (max) => `A link is too long (at most ${max} characters).`,
@@ -95,6 +98,20 @@ export const VALIDATION_MESSAGES: Record<Locale, Messages> = {
 const TELEGRAM_PATTERN = /^[A-Za-z0-9_]{5,32}$/;
 const MAX_LENGTHS = { fullName: 100, institution: 150, longText: 2000, url: 500, phone: 30 } as const;
 const isOptionalText = (value: unknown) => value === undefined || value === null || typeof value === "string";
+
+/**
+ * A link is only useful if it parses as an absolute http(s) URL. A prefix check
+ * (`startsWith("http")`) would accept `httpfoo` or a bare `https://`, which then
+ * lands in the database and in maintainer emails as a broken link.
+ */
+function isHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:") && url.hostname.length > 0;
+  } catch {
+    return false;
+  }
+}
 
 export interface PoWInput {
   fullName: string;
@@ -183,14 +200,21 @@ export function validatePoWSubmission(
       return { isValid: false, error: m.secondaryTrack };
     }
   }
-  if (!data.portfolioUrl || !data.portfolioUrl.startsWith("http")) {
+  if (!data.portfolioUrl || !isHttpUrl(data.portfolioUrl.trim())) {
     return { isValid: false, error: m.portfolio };
   }
-  if (data.websiteUrl && data.websiteUrl.trim() && !data.websiteUrl.startsWith("http")) {
+  if (data.websiteUrl && data.websiteUrl.trim() && !isHttpUrl(data.websiteUrl.trim())) {
     return { isValid: false, error: m.website };
   }
-  if (data.linkedinUrl && data.linkedinUrl.trim() && !data.linkedinUrl.startsWith("http")) {
+  if (data.linkedinUrl && data.linkedinUrl.trim() && !isHttpUrl(data.linkedinUrl.trim())) {
     return { isValid: false, error: m.linkedin };
+  }
+  if (
+    [data.instagramUrl, data.xUrl, data.threadsUrl].some(
+      (url) => url && url.trim() && !isHttpUrl(url.trim())
+    )
+  ) {
+    return { isValid: false, error: m.urlInvalid };
   }
   if (data.toolchainNarrative.trim().length < 15) {
     return { isValid: false, error: m.toolchainShort };

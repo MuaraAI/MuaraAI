@@ -93,11 +93,13 @@ export async function approveApplicant(memberId: string) {
     return { success: false, error: GENERIC_ERROR };
   }
 
-  // Auto invite to GitHub Organization via API
+  // Auto invite to GitHub Organization via API. A failed invite must not fail the
+  // approval (the member is already active), but it has to be visible in the logs:
+  // without an ok check a 403/404 reads exactly like a successful invite.
   const ghToken = process.env.GITHUB_ORG_TOKEN;
   if (ghToken && member.github_username) {
     try {
-      await fetch(
+      const res = await fetch(
         `https://api.github.com/orgs/MuaraAI/memberships/${member.github_username}`,
         {
           method: "PUT",
@@ -109,6 +111,11 @@ export async function approveApplicant(memberId: string) {
           body: JSON.stringify({ role: "member" }),
         }
       );
+      if (!res.ok) {
+        console.error(
+          `[admin:approveApplicant] GitHub org invite for ${member.github_username} failed: HTTP ${res.status}`
+        );
+      }
     } catch (e) {
       console.error("GitHub Org invite failed:", e);
     }
@@ -470,16 +477,28 @@ export async function syncOrgCommits() {
   }
 
   const updated: { id: string; username: string; commits: number }[] = [];
+  const failed: { id: string; username: string }[] = [];
 
   for (const m of members) {
     if (!m.github_username) continue;
     const count = await fetchMemberOrgCommits(m.github_username);
-    await supabase
+    // `null` means GitHub did not answer (rate limit, network, auth). Keep the
+    // stored count instead of overwriting it with 0.
+    if (count === null) {
+      failed.push({ id: m.id, username: m.github_username });
+      continue;
+    }
+    const { error: updateError } = await supabase
       .from("members")
       .update({ total_commits: count, updated_at: new Date().toISOString() })
       .eq("id", m.id);
+    if (updateError) {
+      console.error(`[admin:syncOrgCommits] update ${m.github_username}:`, updateError.message);
+      failed.push({ id: m.id, username: m.github_username });
+      continue;
+    }
     updated.push({ id: m.id, username: m.github_username, commits: count });
   }
 
-  return { success: true, count: updated.length, updated };
+  return { success: true, count: updated.length, updated, failed };
 }

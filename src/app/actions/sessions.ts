@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { currentLocale } from "@/lib/locale-server";
 import { createPrivilegedClient, getMaintainerClient } from "@/lib/supabase/admin";
+import { hitRateLimit } from "@/lib/security/rate-limit";
 import { generateCode, isSessionOpen, normalizeCode, validateSessionInput, type SessionInput } from "@/lib/sessions/sessions";
 
 const GENERIC_ERROR = "Terjadi kesalahan pada server. Silakan coba lagi.";
@@ -16,6 +17,8 @@ const ACTIVE_ONLY = { id: "Hanya anggota aktif yang bisa check-in.", en: "Only a
 const FORBIDDEN = "Akses ditolak.";
 const UNIQUE_VIOLATION = "23505";
 const CODE_ATTEMPTS = 3;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const INVALID_ID = "Data sesi tidak valid.";
 
 const toRow = (value: SessionInput) => ({
   title: value.title,
@@ -56,29 +59,32 @@ export async function createSession(input: unknown): Promise<{ success: true; id
 export async function updateSession(id: string, input: unknown): Promise<{ success: true } | Failure> {
   const admin = await getMaintainerClient();
   if (!admin) return { success: false, error: FORBIDDEN };
+  if (!UUID.test(id)) return { success: false, error: INVALID_ID };
 
   const parsed = validateSessionInput(input);
   if (!parsed.ok) return { success: false, error: parsed.error };
 
-  const { error } = await admin.from("discord_sessions").update(toRow(parsed.value)).eq("id", String(id));
+  const { error } = await admin.from("discord_sessions").update(toRow(parsed.value)).eq("id", id);
   return error ? fail("updateSession", error) : { success: true };
 }
 
 export async function deleteSession(id: string): Promise<{ success: true } | Failure> {
   const admin = await getMaintainerClient();
   if (!admin) return { success: false, error: FORBIDDEN };
+  if (!UUID.test(id)) return { success: false, error: INVALID_ID };
 
-  const { error } = await admin.from("discord_sessions").delete().eq("id", String(id));
+  const { error } = await admin.from("discord_sessions").delete().eq("id", id);
   return error ? fail("deleteSession", error) : { success: true };
 }
 
 export async function regenerateCheckinCode(id: string): Promise<{ success: true; code: string } | Failure> {
   const admin = await getMaintainerClient();
   if (!admin) return { success: false, error: FORBIDDEN };
+  if (!UUID.test(id)) return { success: false, error: INVALID_ID };
 
   for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt += 1) {
     const code = generateCode();
-    const { error } = await admin.from("discord_sessions").update({ checkin_code: code }).eq("id", String(id));
+    const { error } = await admin.from("discord_sessions").update({ checkin_code: code }).eq("id", id);
     if (!error) return { success: true, code };
     if (error.code !== UNIQUE_VIOLATION) return fail("regenerateCheckinCode", error);
   }
@@ -99,6 +105,11 @@ export async function checkInToSession(code: unknown): Promise<{ success: boolea
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { success: false, error: SIGN_IN_FIRST[locale] };
+
+  // Guessing a 6-character code is impractical, but an unlimited endpoint is still an invitation:
+  // 8 tries per 10 minutes per account, answered with the same message as a wrong code.
+  const attempt = hitRateLimit(`checkin:${user.id}`, { limit: 8, windowMs: 10 * 60 * 1000 });
+  if (!attempt.allowed) return { success: false, error: CHECKIN_ERROR[locale] };
 
   const privileged = await createPrivilegedClient();
   const { data: member } = await privileged

@@ -141,8 +141,8 @@ export function MuraAnimated({
       src={src}
       alt={decorative ? "" : alt}
       aria-hidden={decorative ? true : undefined}
-      width={2048}
-      height={2048}
+      width={1024}
+      height={1024}
       sizes={sizes}
       priority={priority}
       draggable={false}

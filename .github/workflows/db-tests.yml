@@ -1,0 +1,38 @@
+name: Database
+
+# Executes the real migration chain on a real Postgres (PGlite = Postgres 17 in WASM) and runs the
+# RLS / trigger / RPC assertions in supabase/tests/run.mjs. The unit suite (ci.yml) only reads the
+# SQL files as text; this is the job that proves the policies actually hold.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: db-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install app dependencies
+        run: npm ci
+
+      # Kept out of package.json until the lockfile is regenerated; --no-package-lock keeps CI clean.
+      - name: Install database test runner
+        run: npm install --no-save --no-package-lock @electric-sql/pglite
+
+      - name: Baseline + migrations + RLS
+        run: npm run test:db

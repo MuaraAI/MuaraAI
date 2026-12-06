@@ -8,6 +8,14 @@ MuaraAI adalah komunitas terbuka untuk siapa saja yang mau belajar, membangun pr
 
 ![MuaraAI logo](public/brand/muara-logo.png)
 
+## Dokumentasi
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) - setup lokal, aturan kode, dan checklist PR.
+- [docs/architecture.md](docs/architecture.md) - struktur aplikasi dan alur utama.
+- [docs/runbook.md](docs/runbook.md) - operasi cron, Discord, GitHub, dan insiden.
+- [docs/schema.md](docs/schema.md) - tabel, grant, RLS, dan trigger.
+- [DESIGN.md](DESIGN.md) - token warna dan aturan visual.
+
 ## Cara kerja komunitas
 
 **Pendaftaran.** Wajib punya akun GitHub. Alur: login dengan GitHub (OAuth) dan langsung masuk ke dashboard yang masih terkunci; di sana ada kartu "Ajukan keanggotaan" berisi form (alasan bergabung minimal 50 karakter), lalu setujui Privacy Policy, Terms of Service, dan Code of Conduct dan kirim Proof of Work. Dashboard terbuka penuh setelah disetujui. Maintainer me-review, dan anggota yang disetujui otomatis diundang ke GitHub org. Dukungan finansial sukarela lewat https://sociabuzz.com/muaraai.
@@ -70,6 +78,7 @@ muaraai.com/
 ├── /terms, /privacy, /code-of-conduct
 ├── /dashboard             # Workspace member: status, kontribusi bulan ini, sesi Discord
 ├── /dashboard/learn       # Muara Learn
+├── /membership-exit       # Status keluar/banned dan halaman reapply
 ├── /admin                 # Workspace maintainer
 │   ├── /review            # Review pendaftar
 │   ├── /members           # Audit membership dan lifecycle
@@ -77,9 +86,11 @@ muaraai.com/
 │   ├── /sessions          # Sesi Discord dan kode check-in
 │   ├── /learn             # Pengelolaan materi
 │   ├── /achievements      # Prestasi komunitas
+│   ├── /showcase          # Kurasi project dan karya (publish manual)
 │   └── /settings          # Posisi, target kontribusi, mode penegakan, pengali tier
 └── /api
     ├── /auth/*            # Login, callback, logout GitHub OAuth
+    ├── /dev/login         # Login dummy, hanya development (MUARA_DEV_MOCK=1)
     └── /cron/contributions  # Sinkron dan evaluasi harian (dilindungi CRON_SECRET)
 ```
 
@@ -99,7 +110,7 @@ Logika kontribusi (`src/lib/contributions`) tidak mengimpor Next atau Supabase, 
 
 ## Keamanan
 
-- Semua secret hanya dari environment variable server, tanpa fallback di kode. Fail-fast bila `NEXT_PUBLIC_SUPABASE_URL` atau `NEXT_PUBLIC_SUPABASE_ANON_KEY` tidak diset.
+- Semua secret dibaca dari environment variable server; tidak ada secret yang di-hardcode. Aplikasi fail-fast bila `NEXT_PUBLIC_SUPABASE_URL` atau `NEXT_PUBLIC_SUPABASE_ANON_KEY` tidak diset. Token GitHub: undangan org di `src/lib/github-sync.ts` memakai urutan fallback `GITHUB_ORG_TOKEN` -> `GITHUB_TOKEN` -> `GH_TOKEN`, sedangkan cron kontribusi hanya membaca `GITHUB_ORG_TOKEN`. Isi `GITHUB_ORG_TOKEN` di server agar keduanya bekerja.
 - Kolom privat anggota (email, WhatsApp, alasan bergabung, status peringatan, dan sebagainya) tidak di-grant ke role publik; server membacanya lewat client service role setelah otorisasi, dan sebuah test menjaga aturan ini.
 - Trigger database mencegah anggota mengubah peran, status, tier, streak, dan kolom istimewa lain, baik lewat UPDATE maupun INSERT.
 - Kode check-in sesi tidak bisa dibaca anggota; semua kegagalan check-in memakai satu pesan galat yang sama.
@@ -139,6 +150,7 @@ Variabel di `.env.example`:
 | `SUPABASE_SERVICE_ROLE_KEY` | Service role, hanya di server |
 | `RESEND_API_KEY`, `MAINTAINER_EMAIL` | Email |
 | `DISCORD_WEBHOOK_URL` | Notifikasi maintainer |
+| `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID` | Sinkronisasi role Discord (bot hanya butuh *Manage Roles*, role bot harus di atas role yang dikelola). ID role disimpan di pengaturan `discord_roles`, bukan di env. |
 | `GITHUB_ORG_TOKEN` | Undangan org dan membaca PR ter-merge |
 | `CRON_SECRET` | Rahasia cron harian (nilai acak panjang) |
 | `MUARA_DEV_MOCK` | Opsional, hanya development |

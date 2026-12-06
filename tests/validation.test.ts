@@ -92,4 +92,13 @@ describe("validatePoWSubmission (open global intake)", () => {
     expect(check({ websiteUrl: "budi.dev" }).isValid).toBe(false);
     expect(check({ toolchainNarrative: "terlalu pendek" }).isValid).toBe(false);
   });
+
+  it("rejects links that only look like URLs", () => {
+    expect(check({ portfolioUrl: "httpfoo" }).isValid).toBe(false);
+    expect(check({ portfolioUrl: "https://" }).isValid).toBe(false);
+    expect(check({ linkedinUrl: "https://" }).isValid).toBe(false);
+    expect(check({ instagramUrl: "not-a-url" }).isValid).toBe(false);
+    expect(check({ xUrl: "ftp://example.com" }).isValid).toBe(false);
+    expect(check({ websiteUrl: "https://budi.dev" }).isValid).toBe(true);
+  });
 });

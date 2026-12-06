@@ -12,9 +12,9 @@ colors:
   surface-alt: "#F0F7FB"
   background: "#F7FAFC"
   stroke: "#D9E5ED"
-  success: "#0F766E"
-  warning: "#9A3412"
-  danger: "#BE123C"
+  success: "#0D9488"
+  warning: "#D97706"
+  danger: "#E11D48"
 
 typography:
   h1:
@@ -195,7 +195,7 @@ Kombinasi tipografi self-hosted yang tersimpan di direktori lokal:
 - Gunakan kanvas terang segar (`#F7FAFC`) dan aksen biru arus (`#0369A1`).
 - Gunakan kurva transisi `cubic-bezier(0.16, 1, 0.3, 1)` untuk animasi entrance dan hover.
 - Pertahankan rasio kontras teks minimal 4.5:1 terhadap background.
-- Gunakan Material Symbols Rounded berpadu warna arus untuk penunjuk navigasi.
+- Gunakan ikon SVG inline (`src/components/ui/icon.tsx`) berpadu warna arus untuk penunjuk navigasi.
 
 ### Don'ts
 - **DILARANG menggunakan Dark Mode atau kanvas hitam pekat.**

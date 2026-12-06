@@ -156,34 +156,7 @@ body {
   .px-card-hover:hover, .px-btn:hover, .px-btn-ghost:hover { transform: none; }
 }
 
-/* Navbar: stepped 2px frame whose top/side edges and drop fade out as it docks (vars driven by scroll in navbar.tsx). */
-.px-nav {
-  --nav-edge: rgba(22, 58, 85, .85);
-  --nav-bottom: #163A55;
-  --nav-off: 4px;
-  --nav-bg: .62;
-  background: rgba(255, 255, 255, var(--nav-bg));
-  box-shadow:
-    0 -2px 0 0 var(--nav-edge),
-    0 2px 0 0 var(--nav-bottom),
-    -2px 0 0 0 var(--nav-edge),
-    2px 0 0 0 var(--nav-edge),
-    var(--nav-off) var(--nav-off) 0 0 #CFE2EE;
-}
-.px-nav-highlight {
-  background: #DCEBF5;
-  box-shadow:
-    0 -2px 0 0 rgba(3, 105, 161, .45),
-    0 2px 0 0 rgba(3, 105, 161, .45),
-    -2px 0 0 0 rgba(3, 105, 161, .45),
-    2px 0 0 0 rgba(3, 105, 161, .45);
-}
-/* Menu open: the bar turns into a dark glass strip that belongs to the takeover. */
-.px-nav[data-menu-open="true"] { background: rgba(7, 32, 51, .72); box-shadow: 0 -2px 0 0 #0369A1, 0 2px 0 0 #0369A1, -2px 0 0 0 #0369A1, 2px 0 0 0 #0369A1; transition: background-color .3s ease; }
-.px-nav[data-menu-open="true"] .nav-brand-text { color: #fff; }
-.px-nav[data-menu-open="true"] .nav-menu-button { background: #0B2D46; color: #fff; --px-line: #5FA3CC; }
 @keyframes px-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
-.px-cursor { animation: px-blink 1s steps(1, end) infinite; }
 
 /* Typing caret used by <TypeText>. */
 .type-caret { display: inline-block; width: .55ch; height: .9em; margin: 0 .04em; vertical-align: -.08em; background: currentColor; animation: px-blink 1s steps(1, end) infinite; }
@@ -212,22 +185,6 @@ section[id] { scroll-margin-top: 88px; }
 /* Belt and braces for iOS: slide-in offsets must never create sideways scroll. */
 html, body { overflow-x: clip; }
 
-/* Mobile menu takeover: pure CSS transitions (transform/opacity/clip-path) so it stays light on phones. */
-.px-tile { display: block; width: 100%; height: 100%; transform: scale(0); opacity: 0;
-  transition: transform .18s steps(3, end) var(--d-out, 0ms), opacity .18s steps(3, end) var(--d-out, 0ms); }
-.px-takeover[data-open="true"] .px-tile { transform: scale(1); opacity: 1; transition-delay: var(--d-in, 0ms); }
-.px-takeover-content { opacity: 0; transition: opacity .12s ease; }
-.px-takeover[data-open="true"] .px-takeover-content { opacity: 1; transition-delay: .26s; }
-.px-line { clip-path: inset(0 100% 0 0); transition: clip-path .12s ease; }
-.px-takeover[data-open="true"] .px-line { clip-path: inset(0 0 0 0); transition: clip-path .42s steps(10, end) calc(.32s + var(--i, 0) * 90ms); }
-.px-btn-ocean, .px-btn-night { box-shadow: 0 -2px 0 0 var(--l), 0 2px 0 0 var(--l), -2px 0 0 0 var(--l), 2px 0 0 0 var(--l), 4px 4px 0 0 var(--drop); transition: transform .2s ease, box-shadow .2s ease; }
-.px-btn-ocean { --l: #0369A1; --drop: #FCD34D; background: #0369A1; color: #fff; }
-.px-btn-night { --l: #5FA3CC; --drop: #0369A1; background: #0B2D46; color: #fff; }
-.px-btn-ocean:active, .px-btn-night:active { transform: translate(2px, 2px); --drop: transparent; }
-@media (prefers-reduced-motion: reduce) {
-  .px-tile, .px-takeover-content, .px-line { transition: none !important; }
-}
-
 /* Mobile rails: card groups scroll sideways with snap instead of stacking into a long column.
    Tablet/desktop keep their grid. The next card peeks in as the swipe hint. */
 @media (max-width: 767px) {
@@ -235,14 +192,7 @@ html, body { overflow-x: clip; }
     margin-inline: -1rem; padding: 4px 1rem 18px; scroll-padding-inline: 1rem; scrollbar-width: none; }
   .rail::-webkit-scrollbar { display: none; }
   .rail > * { flex: 0 0 84%; scroll-snap-align: start; }
-  .rail-wide > * { flex-basis: 88%; }
 }
-/* After the sweep, bright accent tiles settle to a deeper (still opaque) blue so the menu text stays the focus. */
-.px-takeover .px-tile[data-accent] { transition: transform .18s steps(3, end) var(--d-out, 0ms), opacity .18s steps(3, end) var(--d-out, 0ms), background-color .6s ease; }
-.px-takeover[data-open="true"] .px-tile[data-accent] { background-color: #0E3A57 !important; transition: transform .18s steps(3, end) var(--d-in, 0ms), opacity .18s steps(3, end) var(--d-in, 0ms), background-color .7s ease calc(var(--d-in, 0ms) + .45s); }
-/* Solid base under the tiles once the sweep is done, so nothing from the page can ever show through. */
-.px-takeover::before { content: ""; position: absolute; inset: 0; background: #072033; opacity: 0; transition: opacity .1s linear; }
-.px-takeover[data-open="true"]::before { opacity: 1; transition: opacity .1s linear .7s; }
 
 
 /* Action variants for the portal (approve / destructive). Same stepped frame + hard drop as .px-btn. */
